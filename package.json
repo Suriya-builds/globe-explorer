@@ -13,6 +13,7 @@
     "coverage": "vitest run --coverage",
     "lint": "eslint .",
     "demo-data": "node scripts/make-demo-data.mjs",
+    "encyclopedia": "node scripts/make-encyclopedia.mjs",
     "build:demo": "vite build --mode demo"
   },
   "dependencies": {

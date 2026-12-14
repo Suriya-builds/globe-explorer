@@ -178,11 +178,137 @@ a { color: var(--accent); }
 .globe-label__emoji { font-size: 16px; }
 .globe-label__meta { color: var(--muted); font-weight: 400; }
 
+/* ---------- Top bar actions + quiz button ---------- */
+.topbar__actions { display: flex; align-items: center; gap: 10px; width: min(480px, 100%); justify-content: flex-end; }
+.quiz-btn {
+  flex-shrink: 0; padding: 11px 18px; border-radius: 999px; border: 1px solid #fbbf2466;
+  background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1f0a17; font-weight: 700;
+  box-shadow: 0 6px 20px #f472b644;
+}
+.quiz-btn.is-on { background: var(--panel); color: var(--text); border-color: var(--border); box-shadow: none; }
+.quiz-btn:disabled { opacity: 0.5; cursor: default; }
+.btn--primary { background: var(--accent); }
+.panel__article { display: block; width: 100%; margin-top: 18px; padding: 11px 16px; font-size: 0.95rem; }
+.flag--emoji { line-height: 1; }
+
+/* ---------- Quiz ---------- */
+.quiz {
+  position: absolute; top: 84px; right: 16px; width: min(400px, calc(100% - 32px)); max-height: calc(100% - 140px);
+  overflow-y: auto; padding: 18px 20px 20px; z-index: 4;
+  border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+  animation: slide-in 0.25s ease-out;
+}
+.quiz__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.quiz__title { margin: 0; font-size: 1.2rem; }
+.quiz__close { position: static; }
+.quiz__intro { margin: 0 0 12px; color: var(--muted); }
+.quiz__modes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.quiz__mode {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left;
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #ffffff08;
+}
+.quiz__mode:hover { border-color: var(--accent); }
+.quiz__mode-name { font-weight: 600; }
+.quiz__mode-blurb { grid-column: 1; color: var(--muted); font-size: 0.85rem; }
+.quiz__best { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.78rem; color: #fbbf24; }
+.quiz__meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+.quiz__progress { height: 5px; margin: 8px 0 14px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.quiz__progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--pink)); transition: width 0.3s; }
+.quiz__flag { display: block; margin: 4px auto 10px; text-align: center; }
+.quiz__flag.flag--emoji { font-size: 96px; }
+img.quiz__flag { width: 160px; border-radius: 8px; }
+.quiz__prompt { margin: 0 0 12px; font-size: 1.1rem; font-weight: 600; text-align: center; }
+.quiz__hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.quiz__options { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.quiz__option {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; text-align: left;
+  border-radius: 12px; border: 1px solid var(--border); background: #ffffff0a; font-weight: 500;
+}
+.quiz__option:not(:disabled):hover { border-color: var(--accent); background: #7dd3fc14; }
+.quiz__option:disabled { cursor: default; }
+.quiz__option.is-right { border-color: #22c55e; background: #22c55e2e; }
+.quiz__option.is-wrong { border-color: #ef4444; background: #ef44442e; }
+.quiz__option.is-dim { opacity: 0.5; }
+.quiz__option-flag.flag--emoji { font-size: 24px; }
+img.quiz__option-flag { width: 28px; border-radius: 3px; }
+.quiz__feedback { margin-top: 14px; padding: 12px; border-radius: 12px; text-align: center; }
+.quiz__feedback p { margin: 0 0 10px; }
+.quiz__feedback.is-right { background: #22c55e1f; border: 1px solid #22c55e55; }
+.quiz__feedback.is-wrong { background: #ef44441f; border: 1px solid #ef444455; }
+.quiz__done { text-align: center; }
+.quiz__score-big { margin: 8px 0 0; font-size: 3rem; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.quiz__actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.quiz__actions .btn:not(.btn--primary) { background: #ffffff14; color: var(--text); }
+
+/* ---------- Article page (Wikipedia-style, light paper look) ---------- */
+.article-layer { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #f6f6f6; color: #202122; animation: fade-in 0.2s ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
+.article-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #c8ccd1; }
+.article-bar__back { padding: 7px 14px; border-radius: 6px; border: 1px solid #a2a9b1; background: #f8f9fa; color: #202122; font-weight: 600; }
+.article-bar__back:hover { background: #eaecf0; }
+.article-bar__brand { font-family: 'Linux Libertine', Georgia, 'Times New Roman', serif; font-size: 1.05rem; color: #54595d; }
+.article-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wiki { max-width: 960px; margin: 0 auto; padding: 22px 28px 60px; background: #fff; min-height: 100%; font-size: 15px; line-height: 1.6; border-left: 1px solid #eaecf0; border-right: 1px solid #eaecf0; }
+.wiki a, .wiki-link { color: #3366cc; }
+.wiki__title { margin: 0; font-family: 'Linux Libertine', Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 2rem; border-bottom: 1px solid #a2a9b1; padding-bottom: 4px; }
+.wiki__from { margin: 6px 0 16px; font-size: 0.85rem; color: #54595d; }
+.wiki__lead { margin-top: 0; }
+.wiki__status { padding: 10px 12px; background: #eaf3ff; border: 1px solid #a3c2f0; border-radius: 4px; }
+.wiki__status p { margin: 0 0 6px; }
+.wiki-btn { padding: 5px 12px; border-radius: 4px; border: 1px solid #a2a9b1; background: #f8f9fa; }
+.infobox { float: right; clear: right; width: 290px; margin: 0 0 16px 20px; padding: 6px; background: #f8f9fa; border: 1px solid #a2a9b1; font-size: 0.86rem; line-height: 1.45; }
+.infobox__name { padding: 4px; text-align: center; font-weight: 700; font-size: 1.05rem; }
+.infobox__local { text-align: center; font-style: italic; color: #54595d; font-size: 0.82rem; }
+.infobox__flag { margin: 8px 0; text-align: center; }
+.infobox__flag .flag--emoji { font-size: 84px; }
+.infobox__flag img.flag { width: 200px; border: 1px solid #c8ccd1; }
+.infobox__caption { font-size: 0.78rem; color: #54595d; }
+.infobox table { width: 100%; border-collapse: collapse; }
+.infobox th { width: 40%; padding: 4px 6px 4px 2px; text-align: left; vertical-align: top; font-weight: 700; }
+.infobox td { padding: 4px 2px; vertical-align: top; overflow-wrap: anywhere; }
+.infobox tr + tr { border-top: 1px solid #eaecf0; }
+.toc { display: inline-block; min-width: 220px; margin: 6px 0 14px; padding: 8px 14px; background: #f8f9fa; border: 1px solid #a2a9b1; font-size: 0.9rem; }
+.toc__title { font-weight: 700; text-align: center; margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc button { padding: 1px 0; border: 0; background: none; color: #3366cc; text-align: left; }
+.toc button:hover { text-decoration: underline; }
+.wiki__section { margin-top: 10px; }
+.wiki__section > summary { list-style: none; cursor: pointer; }
+.wiki__section > summary::-webkit-details-marker { display: none; }
+.wiki__section > summary h2 { display: inline; }
+.wiki__section > summary::after { content: ' ▾'; color: #72777d; font-size: 0.9rem; }
+.wiki__section:not([open]) > summary::after { content: ' ▸'; }
+.wiki h2 { margin: 18px 0 8px; font-family: 'Linux Libertine', Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.5rem; }
+.wiki__section > summary { display: block; border-bottom: 1px solid #a2a9b1; margin-bottom: 8px; }
+.wiki__body p { margin: 0 0 10px; }
+.wiki__fields { margin: 0; }
+.wiki__field { padding: 6px 0; border-bottom: 1px dotted #eaecf0; }
+.wiki__field dt { font-weight: 700; }
+.wiki__field dd { margin: 2px 0 0; }
+.wiki__field dd p { margin: 0 0 4px; }
+.dyk .wiki__body { padding: 10px 14px; background: #f4fbf4; border: 1px solid #b7dfb9; border-radius: 4px; }
+.dyk__list { margin: 0; padding-left: 20px; }
+.dyk__list li { margin-bottom: 6px; }
+.wiki__links { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-left: 20px; }
+.wiki-link { border: 0; padding: 0; background: none; font-size: inherit; }
+.wiki-link:hover { text-decoration: underline; }
+.wiki__sources { clear: both; margin-top: 28px; font-size: 0.85rem; color: #54595d; }
+.wiki__sources h2 { font-size: 1.2rem; border-bottom: 1px solid #a2a9b1; }
+.wiki__sources ul { padding-left: 20px; }
+
 /* ---------- Phones ---------- */
 @media (max-width: 720px) {
   .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
   .brand__subtitle { display: none; }
   .search { width: 100%; }
+  .topbar__actions { width: 100%; }
+  .quiz { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 66vh; border-radius: 18px 18px 0 0; animation-name: slide-up; }
+  .quiz__flag.flag--emoji { font-size: 72px; }
+  .wiki { padding: 16px 16px 48px; border: 0; }
+  .wiki__title { font-size: 1.7rem; }
+  .infobox { float: none; width: 100%; margin: 0 0 16px; }
+  .toc { display: block; }
   .banner { top: 120px; max-width: calc(100% - 32px); border-radius: 14px; }
   .controls { bottom: 40px; width: auto; right: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .controls .legend { display: none; }

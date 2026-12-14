@@ -1,10 +1,10 @@
 import { COLOR_MODES, legendFor } from '../utils/colors';
 
-/** Bottom-left box: colour mode switch, legend, and the rotate toggle. */
+/** Bottom-left box: map style switch, legend, and the rotate toggle. */
 export default function Controls({ colorMode, onColorModeChange, autoRotate, onAutoRotateChange, rotateDisabled }) {
   return (
     <section className="controls" aria-label="Globe controls">
-      <div className="segmented" role="radiogroup" aria-label="Colour countries by">
+      <div className="segmented" role="radiogroup" aria-label="Map style">
         {Object.entries(COLOR_MODES).map(([value, label]) => (
           <button
             key={value}
@@ -18,14 +18,16 @@ export default function Controls({ colorMode, onColorModeChange, autoRotate, onA
           </button>
         ))}
       </div>
-      <ul className="legend" aria-label={`${COLOR_MODES[colorMode]} legend`}>
-        {legendFor(colorMode).map(({ label, color }) => (
-          <li key={label}>
-            <span className="legend__swatch" style={{ background: color }} aria-hidden="true" />
-            {label}
-          </li>
-        ))}
-      </ul>
+      {legendFor(colorMode).length > 0 && (
+        <ul className="legend" aria-label={`${COLOR_MODES[colorMode]} legend`}>
+          {legendFor(colorMode).map(({ label, color }) => (
+            <li key={label}>
+              <span className="legend__swatch" style={{ background: color }} aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
       <label className="toggle">
         <input
           type="checkbox"

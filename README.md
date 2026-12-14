@@ -1,15 +1,24 @@
 # Globe Explorer
 
-An interactive 3D globe for exploring the world's countries. Spin it, hover a
-country to see its name, flag and population, click it for full details, or
-search by country or capital.
+An interactive 3D globe for exploring the world's countries. Spin a realistic
+Earth, hover a country to see its name, flag and population, click it for
+details and a full encyclopedia article, search by country or capital, or play
+a geography quiz.
 
 Built with **React + Vite**, **react-globe.gl** (three.js under the hood) and
 the free **REST Countries** API.
 
 ## Features
 
-- Rotating 3D globe with every country drawn as a raised, coloured shape
+- Realistic Earth: NASA Blue Marble satellite imagery, relief bumps, shiny
+  oceans, drifting clouds, a blue atmosphere and a starry sky
+- Every country has a full Wikipedia-style article (📖 Read the full article):
+  infobox, history, a "Did you know?" box of interesting facts, and sections on
+  geography, people, government, economy, energy, transport and space. Built
+  from The World Factbook (242 articles, bundled with the app)
+- Quiz with four games of 10 questions: name the flag, pick the capital, find
+  the country on the globe (tap it; right answers glow green, wrong ones red)
+  and which of two countries has more people. Best scores are remembered
 - Hover a country: it lifts and glows, with a label (flag, name, population)
 - Click a country: the camera flies there and a details panel opens with flag,
   capital, population, area, languages, currencies, time zones, neighbours
@@ -18,7 +27,7 @@ the free **REST Countries** API.
   support (`/` to focus, `↑` `↓` to move, `Enter` to pick, `Esc` to close)
 - Small countries that have no shape on the map (Singapore, Maldives...) can
   still be searched; they get a pulsing marker
-- Colour countries by **region** or by **population**, with a legend
+- Show the globe as a **satellite** view, or colour countries by **region** or by **population**, with a legend
 - Auto-rotate toggle; spinning pauses while you hover or have a country open
 - Works on phones (the details panel becomes a bottom sheet)
 - Handles problems gracefully: loading spinners, a Retry banner if REST
@@ -56,7 +65,22 @@ There is also a build that needs no network at all, for hosting somewhere that c
 2. `npm run demo-data -- <path to countries.json> <path to ne_50m geojson>` writes `public-demo/`
 3. `npm run build:demo` writes `dist-demo/`, with relative paths so it works from any folder
 
-The demo has no time zones or Google Maps links, and population figures are Natural Earth estimates, so they can differ from the live API.
+The demo includes the textures and encyclopedia articles. It has no time zones or Google Maps links, and population figures are Natural Earth estimates, so they can differ from the live API.
+
+## Encyclopedia articles
+
+The articles in `public/data/encyclopedia/` are made from
+[The World Factbook](https://github.com/factbook/factbook.json) (public domain).
+To rebuild them with newer data:
+
+```
+git clone --depth 1 https://github.com/factbook/factbook.json /tmp/factbook
+npm run encyclopedia -- /tmp/factbook <path to mledoze countries.json>
+```
+
+The script matches each Factbook file to a country code, turns the HTML into
+plain text, and writes one small JSON file per country plus `index.json`. The
+app loads a country's file only when its article opens.
 
 ## How it works
 
@@ -139,6 +163,8 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/utils/webgl.test.js` | WebGL detection |
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
+| `src/utils/features.test.js` | Quiz rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
+| `src/features.test.jsx` | Realistic globe, article page (infobox, contents, facts, neighbours, Esc), all quiz modes |
 | `src/App.test.jsx` | Whole-app flows: load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
@@ -148,4 +174,6 @@ every push to `main` and on pull requests.
 
 - Country data: [REST Countries](https://restcountries.com)
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com) (public domain), via the react-globe.gl examples
+- Encyclopedia text: [The World Factbook](https://www.cia.gov/the-world-factbook/) (public domain), via [factbook.json](https://github.com/factbook/factbook.json)
+- Earth, clouds and sky textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
 - Globe: [react-globe.gl](https://github.com/vasturiano/react-globe.gl) by Vasco Asturiano

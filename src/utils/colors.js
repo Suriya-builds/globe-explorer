@@ -1,13 +1,18 @@
 /**
- * How countries are coloured on the globe. Two modes:
+ * How countries are coloured on the globe. Three modes:
+ *   - "satellite":  no colour, the real Earth shows through (only borders drawn)
  *   - "region":     one colour per continent/region
  *   - "population": darker -> brighter as population grows (log scale)
  */
 
 export const COLOR_MODES = {
+  satellite: 'Satellite',
   region: 'Region',
   population: 'Population',
 };
+
+export const QUIZ_RIGHT_COLOR = '#22c55e';
+export const QUIZ_WRONG_COLOR = '#ef4444';
 
 export const REGION_COLORS = {
   Africa: '#f59e0b',
@@ -59,6 +64,7 @@ export function withAlpha(hex, alpha) {
 
 /** Legend rows for the current mode. */
 export function legendFor(mode) {
+  if (mode === 'satellite') return [];
   if (mode === 'population') {
     return [1e5, 1e6, 1e7, 1e8, 1e9].map((p) => ({
       label: p >= 1e9 ? '1B+' : p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`,

@@ -7,7 +7,7 @@ import { formatArea, formatCurrencies, formatList, formatNumber } from '../utils
  * The summary comes from the start-up data; currencies, time zones, borders
  * and the map link are fetched when the panel opens.
  */
-export default function CountryPanel({ entry, index, countriesStatus, onClose, onSelect, onRetryCountries }) {
+export default function CountryPanel({ entry, index, countriesStatus, onClose, onSelect, onRetryCountries, onOpenArticle }) {
   const closeRef = useRef(null);
   const details = useCountryDetails(entry?.code, Boolean(entry?.hasDetails));
 
@@ -56,6 +56,12 @@ export default function CountryPanel({ entry, index, countriesStatus, onClose, o
           </p>
         </div>
       </div>
+
+      {onOpenArticle && (
+        <button type="button" className="btn btn--primary panel__article" onClick={onOpenArticle}>
+          📖 Read the full article
+        </button>
+      )}
 
       {!entry.hasDetails ? (
         <div className="panel__notice">

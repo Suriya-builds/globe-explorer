@@ -59,8 +59,8 @@ describe('App', () => {
     expect(within(panel).getByText('Paris')).toBeInTheDocument();
     expect(globeCalls.pointOfView).toHaveBeenLastCalledWith({ lat: 46, lng: 2, altitude: 1.7 }, 1200);
     // selected country is highlighted, raised and marked with a ring; rotation pauses
-    expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-color', '#f472b6');
-    expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-altitude', '0.06');
+    expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-color', 'rgba(244, 114, 182, 0.5)');
+    expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-altitude', '0.04');
     expect(screen.getByTestId('rings')).toHaveTextContent('{"lat":46,"lng":2}');
     expect(globeCalls.controls.autoRotate).toBe(false);
     // close
@@ -74,13 +74,13 @@ describe('App', () => {
     render(<App />);
     const india = await screen.findByTestId('polygon-India');
     await user.hover(india);
-    expect(india).toHaveAttribute('data-color', '#fde047');
-    expect(india).toHaveAttribute('data-altitude', '0.03');
+    expect(india).toHaveAttribute('data-color', 'rgba(253, 224, 71, 0.35)');
+    expect(india).toHaveAttribute('data-altitude', '0.02');
     const label = globeCalls.lastProps.polygonLabel(features[0]);
     expect(label).toContain('India');
     expect(label).toContain('Population 1.4B');
     await user.unhover(india);
-    expect(india).not.toHaveAttribute('data-color', '#fde047');
+    expect(india).not.toHaveAttribute('data-color', 'rgba(253, 224, 71, 0.35)');
   });
 
   it('searching for a country selects it, including tiny ones with no shape', async () => {

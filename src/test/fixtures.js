@@ -50,3 +50,25 @@ export const details = {
 export function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
+
+/** A short encyclopedia article in the shape scripts/make-encyclopedia.mjs writes. */
+export const articles = {
+  IND: {
+    code: 'IND',
+    name: 'India',
+    longName: 'Republic of India',
+    localName: 'India (English)/ Bharat (Hindi)',
+    summary: ['The Indus Valley civilization flourished here.', 'India became independent in 1947.'],
+    infobox: [
+      { label: 'Capital', value: 'New Delhi' },
+      { label: 'Government', value: 'Federal parliamentary republic' },
+      { label: 'Independence', value: '15 August 1947 (from the UK)' },
+    ],
+    sections: [
+      { title: 'Geography', items: [{ label: 'Climate', text: 'Tropical monsoon in south\nTemperate in north' }] },
+      { title: 'Economy', items: [{ label: 'Industries', text: 'Textiles, software' }] },
+    ],
+    facts: [{ lead: 'Highest point', text: 'Kanchenjunga 8,586 m' }],
+    source: { name: 'The World Factbook', updated: '2026-09-11' },
+  },
+};

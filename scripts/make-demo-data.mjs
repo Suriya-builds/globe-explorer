@@ -14,7 +14,8 @@
  * kept, so the output is small and contains nothing but plain data.
  *
  * Usage: node scripts/make-demo-data.mjs <countries.json> <ne_50m.geojson>
- * Output: public-demo/ (the favicon, a trimmed copy of the shapes, and data/countries-snapshot.json)
+ * Output: public-demo/ (the favicon, the Earth textures, the encyclopedia articles, a trimmed copy of
+ * the shapes, and data/countries-snapshot.json)
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -30,6 +31,8 @@ const out = join(root, 'public-demo');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'data'), { recursive: true });
 cpSync(join(root, 'public', 'favicon.svg'), join(out, 'favicon.svg'));
+cpSync(join(root, 'public', 'textures'), join(out, 'textures'), { recursive: true });
+cpSync(join(root, 'public', 'data', 'encyclopedia'), join(out, 'data', 'encyclopedia'), { recursive: true });
 
 // Shapes: keep only the properties the app reads, and coordinates as numbers.
 const KEEP = ['ADMIN', 'NAME', 'ISO_A3', 'ISO_A3_EH', 'ADM0_A3', 'CONTINENT'];
