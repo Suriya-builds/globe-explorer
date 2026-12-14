@@ -37,6 +37,10 @@ export default function CountryPanel({ entry, index, countriesStatus, onClose, o
       <div className="panel__header">
         {entry.flag?.svg || entry.flag?.png ? (
           <img className="panel__flag" src={entry.flag.svg ?? entry.flag.png} alt={entry.flag.alt || `Flag of ${entry.name}`} />
+        ) : entry.flag?.emoji ? (
+          <div className="panel__flag panel__flag--emoji" role="img" aria-label={entry.flag.alt || `Flag of ${entry.name}`}>
+            {entry.flag.emoji}
+          </div>
         ) : (
           <div className="panel__flag panel__flag--empty" aria-hidden="true">🏳️</div>
         )}
@@ -78,11 +82,14 @@ export default function CountryPanel({ entry, index, countriesStatus, onClose, o
               value={details.status === 'ready' ? formatCurrencies(details.data.currencies) : details.status === 'error' ? '—' : 'Loading…'}
               wide
             />
-            <Stat
-              label="Time zones"
-              value={details.status === 'ready' ? formatList(details.data.timezones) : details.status === 'error' ? '—' : 'Loading…'}
-              wide
-            />
+            {/* The offline demo data has no time zones, so the row is hidden there. */}
+            {!(details.status === 'ready' && !details.data.timezones) && (
+              <Stat
+                label="Time zones"
+                value={details.status === 'ready' ? formatList(details.data.timezones) : details.status === 'error' ? '—' : 'Loading…'}
+                wide
+              />
+            )}
           </dl>
 
           {details.status === 'error' && (

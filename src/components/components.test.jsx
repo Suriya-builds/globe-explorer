@@ -125,7 +125,16 @@ describe('CountryPanel', () => {
     vi.spyOn(api, 'fetchCountryDetails').mockResolvedValue(details.SGP);
     renderPanel('SGP');
     expect(await screen.findByText('No land borders.')).toBeInTheDocument();
+    expect(screen.getByText('Time zones')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /google maps/i })).not.toBeInTheDocument();
+  });
+
+  it('hides the time zones row when the data has none (offline demo data)', async () => {
+    const { timezones: _t, ...noZones } = details.IND;
+    vi.spyOn(api, 'fetchCountryDetails').mockResolvedValue(noZones);
+    renderPanel('IND');
+    expect(await screen.findByText('Indian rupee (₹)')).toBeInTheDocument();
+    expect(screen.queryByText('Time zones')).not.toBeInTheDocument();
   });
 
   it('shows an error with a working retry when details fail', async () => {

@@ -106,6 +106,8 @@ export default function SearchBar({ entries, onSelect, disabled = false }) {
             >
               {entry.flag?.png ? (
                 <img src={entry.flag.png} alt="" className="search__flag" loading="lazy" />
+              ) : entry.flag?.emoji ? (
+                <span className="search__flag search__flag--emoji" aria-hidden="true">{entry.flag.emoji}</span>
               ) : (
                 <span className="search__flag search__flag--empty" aria-hidden="true" />
               )}

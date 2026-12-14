@@ -175,6 +175,11 @@ describe('html', () => {
     expect(html).toContain('src="https://flagcdn.com/in.png"');
     expect(html).toContain('Population 1.4B');
   });
+  it('allows plain relative flag paths from the demo build', () => {
+    expect(countryLabelHtml({ name: 'India', flag: { png: 'flags/ind.svg' } })).toContain('src="flags/ind.svg"');
+    expect(countryLabelHtml({ name: 'X', flag: { png: '//evil.example/x.svg' } })).not.toContain('<img');
+    expect(countryLabelHtml({ name: 'X', flag: { png: '../secret.svg' } })).not.toContain('<img');
+  });
   it('drops non-https flag URLs and uses the fallback name', () => {
     const html = countryLabelHtml({ flag: { png: 'javascript:alert(1)' } }, 'Somaliland');
     expect(html).not.toContain('<img');

@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "demo-data": "node scripts/make-demo-data.mjs",
+    "build:demo": "vite build --mode demo"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -43,8 +43,30 @@ async function getJson(url, { signal, fetchImpl = globalThis.fetch } = {}) {
   return response.json();
 }
 
+/*
+ * Offline mode (used by `npm run build:demo`): when VITE_COUNTRIES_SNAPSHOT is
+ * set, data comes from that bundled JSON file instead of the live API. The
+ * file holds records in the same shape the API returns.
+ */
+let snapshotPromise = null;
+
+function snapshotPath() {
+  return import.meta.env.VITE_COUNTRIES_SNAPSHOT || null;
+}
+
+function loadSnapshot(options) {
+  snapshotPromise ??= getJson(`${import.meta.env.BASE_URL}${snapshotPath()}`, options).then((data) => {
+    if (!Array.isArray(data)) throw new ApiError('The bundled country data is invalid.', 200);
+    return data;
+  });
+  // A failed load shouldn't be cached, so Retry can try again.
+  snapshotPromise.catch(() => (snapshotPromise = null));
+  return snapshotPromise;
+}
+
 /** Every country's summary. Resolves to an array. */
 export async function fetchAllCountries(options) {
+  if (snapshotPath()) return loadSnapshot(options);
   const url = `${API_BASE}/all?fields=${SUMMARY_FIELDS.join(',')}`;
   const data = await getJson(url, options);
   if (!Array.isArray(data)) throw new ApiError('Unexpected response from REST Countries.', 200);
@@ -58,6 +80,12 @@ const detailsCache = new Map();
 export async function fetchCountryDetails(code, options) {
   if (!/^[A-Z]{3}$/.test(code ?? '')) throw new ApiError(`Invalid country code: ${code}`, 400);
   if (detailsCache.has(code)) return detailsCache.get(code);
+  if (snapshotPath()) {
+    const record = (await loadSnapshot(options)).find((c) => c.cca3 === code);
+    if (!record) throw new ApiError('No data found for this country.', 404);
+    detailsCache.set(code, record);
+    return record;
+  }
   const url = `${API_BASE}/alpha/${code}?fields=${DETAIL_FIELDS.join(',')}`;
   let data = await getJson(url, options);
   // Some API versions wrap a single result in an array.
@@ -67,7 +95,8 @@ export async function fetchCountryDetails(code, options) {
   return data;
 }
 
-/** For tests: forget cached details. */
+/** For tests: forget cached details and any loaded snapshot. */
 export function clearDetailsCache() {
   detailsCache.clear();
+  snapshotPromise = null;
 }

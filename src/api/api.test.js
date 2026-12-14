@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, clearDetailsCache, DETAIL_FIELDS, fetchAllCountries, fetchCountryDetails, SUMMARY_FIELDS } from './restCountries';
 import { loadCountryShapes } from './geoData';
 import { apiCountries, details, features, jsonResponse } from '../test/fixtures';
@@ -99,5 +99,37 @@ describe('loadCountryShapes', () => {
   it('passes AbortError through', async () => {
     const abort = Object.assign(new Error('aborted'), { name: 'AbortError' });
     await expect(loadCountryShapes({ fetchImpl: vi.fn().mockRejectedValue(abort) })).rejects.toBe(abort);
+  });
+});
+
+describe('offline snapshot mode (demo build)', () => {
+  beforeEach(() => vi.stubEnv('VITE_COUNTRIES_SNAPSHOT', 'data/countries-snapshot.json'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const snapshot = apiCountries.map((c) => ({ ...c, ...(details[c.cca3] ?? {}) }));
+
+  it('reads all countries from the bundled file, once', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(snapshot));
+    await expect(fetchAllCountries()).resolves.toEqual(snapshot);
+    await fetchAllCountries();
+    expect(spy).toHaveBeenCalledOnce();
+    expect(spy.mock.calls[0][0]).toBe('/data/countries-snapshot.json');
+  });
+
+  it('serves details from the same file without calling the API', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(snapshot));
+    await expect(fetchCountryDetails('IND')).resolves.toMatchObject({ cca3: 'IND', currencies: details.IND.currencies });
+    await expect(fetchCountryDetails('XYZ')).rejects.toThrow('No data found for this country.');
+    expect(spy).toHaveBeenCalledOnce();
+    expect(String(spy.mock.calls[0][0])).not.toContain('restcountries');
+  });
+
+  it('can retry after a failed load, and rejects a bad file', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse({}, 404));
+    await expect(fetchAllCountries()).rejects.toThrow();
+    spy.mockResolvedValueOnce(jsonResponse({ not: 'a list' }));
+    await expect(fetchAllCountries()).rejects.toThrow(/invalid/);
+    spy.mockResolvedValueOnce(jsonResponse(snapshot));
+    await expect(fetchAllCountries()).resolves.toHaveLength(snapshot.length);
   });
 });

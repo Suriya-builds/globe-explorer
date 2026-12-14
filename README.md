@@ -46,6 +46,18 @@ npm run build      # production build into ./dist
 npm run preview    # serve the production build locally
 ```
 
+## Offline demo build
+
+There is also a build that needs no network at all, for hosting somewhere that can't reach the REST Countries API (for example a sandboxed page). It reads a bundled snapshot of the country data instead of calling the API, and shows flags as emoji.
+
+1. Download the source data into a folder outside the repo:
+   - `countries.json` from the [mledoze/countries](https://github.com/mledoze/countries) dataset (the data REST Countries is built from)
+   - `ne_50m_admin_0_countries.geojson` from Natural Earth (used for population estimates)
+2. `npm run demo-data -- <path to countries.json> <path to ne_50m geojson>` writes `public-demo/`
+3. `npm run build:demo` writes `dist-demo/`, with relative paths so it works from any folder
+
+The demo has no time zones or Google Maps links, and population figures are Natural Earth estimates, so they can differ from the live API.
+
 ## How it works
 
 ### The big picture
