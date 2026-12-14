@@ -32,14 +32,15 @@ beforeEach(() => {
 });
 
 describe('globe looks', () => {
-  it('uses the satellite Earth, relief, starry sky and borders-only style by default', async () => {
+  it('uses the satellite Earth with relief over a see-through background, borders only by default', async () => {
     mockNetwork();
     render(<App />);
     const india = await screen.findByTestId('polygon-India');
     const props = globeCalls.lastProps;
     expect(props.globeImageUrl).toMatch(/textures\/earth-day\.jpg$/);
     expect(props.bumpImageUrl).toMatch(/textures\/earth-bump\.jpg$/);
-    expect(props.backgroundImageUrl).toMatch(/textures\/night-sky\.jpg$/);
+    expect(props.backgroundImageUrl).toBeUndefined();
+    expect(props.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(props.showGraticules).toBe(false);
     expect(india).toHaveAttribute('data-color', 'rgba(0, 0, 0, 0)');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Explore the globe' }));
@@ -113,12 +114,14 @@ describe('country details', () => {
 });
 
 describe('game', () => {
-  it('the menu lists five game modes and Play starts Pinpoint', async () => {
+  it('the menu lists seven games plus today’s trip, and Play starts Pinpoint', async () => {
     const user = await openApp();
     const modes = within(screen.getByRole('list', { name: 'Game modes' })).getAllByRole('button');
     expect(modes.map((b) => b.querySelector('.mode__name').textContent)).toEqual([
-      'Pinpoint', 'Mystery Country', 'Flag Frenzy', 'Capital Rush', 'Bigger Crowd',
+      'Pinpoint', 'Shape Shifter', 'Flag Frenzy', 'Higher or Lower', 'Capital Rush', 'Mystery Country', 'Map Blitz',
     ]);
+    expect(screen.getByRole('button', { name: 'Start today’s trip' })).toBeEnabled();
+    expect(screen.getByText('Level 1 · Day tripper')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Play' }));
     const hud = screen.getByRole('group', { name: 'Game status' });
     expect(hud).toHaveTextContent(/Pinpoint/);
@@ -138,7 +141,7 @@ describe('game', () => {
     const result = screen.getByRole('status', { name: '' });
     expect(result).toHaveTextContent('Perfect!');
     expect(result).toHaveTextContent(/\+2,000/);
-    expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(34, 197, 94, 0.75)');
+    expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(47, 217, 155, 0.75)');
     expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent('2,000');
     // tapping again does nothing until the next round
     await user.click(screen.getByTestId('polygon-Pakistan'));
@@ -155,8 +158,8 @@ describe('game', () => {
     await user.click(screen.getByTestId(`polygon-${wrong}`));
     const result = screen.getByRole('status', { name: '' });
     expect(result).toHaveTextContent(new RegExp(`You tapped ${wrong}, [\\d,]+ km from ${target}`));
-    expect(screen.getByTestId(`polygon-${wrong}`)).toHaveAttribute('data-color', 'rgba(239, 68, 68, 0.75)');
-    expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(34, 197, 94, 0.75)');
+    expect(screen.getByTestId(`polygon-${wrong}`)).toHaveAttribute('data-color', 'rgba(240, 56, 74, 0.75)');
+    expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(47, 217, 155, 0.75)');
     expect(JSON.parse(screen.getByTestId('arcs').textContent)).toHaveLength(1);
     // the camera flies to the right answer
     await waitFor(() => expect(globeCalls.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: expect.any(Number) }), expect.any(Number)));
@@ -191,9 +194,15 @@ describe('game', () => {
     }
     const summary = screen.getByRole('region', { name: /\/ 10,000/ });
     expect(summary).toHaveTextContent(/\/ 10,000/);
-    expect(within(summary).getAllByRole('listitem')).toHaveLength(total);
+    expect(within(within(summary).getByRole('list', { name: 'Rounds' })).getAllByRole('listitem')).toHaveLength(total);
     const best = JSON.parse(localStorage.getItem('globe-explorer:best'));
     expect(typeof best.flags).toBe('number');
+    // finishing a game earns XP and the first stamp
+    expect(summary).toHaveTextContent(/\+\d+ XP/);
+    expect(within(within(summary).getByRole('list', { name: 'New stamps' })).getByText('First trip')).toBeInTheDocument();
+    const profile = JSON.parse(localStorage.getItem('globe-explorer:profile'));
+    expect(profile.xp).toBeGreaterThan(0);
+    expect(profile.stamps['first-trip']).toBeTruthy();
     await user.click(within(summary).getByRole('button', { name: 'Play again' }));
     expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent(/Round 1\//);
   });
@@ -217,6 +226,48 @@ describe('game', () => {
     await user.click(screen.getByRole('button', { name: 'Play' }));
     await user.click(screen.getByRole('button', { name: 'Play' }));
     await user.click(screen.getByRole('button', { name: 'Quit game' }));
+    expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
+  });
+
+  it('Higher or Lower shows one number and hides the other', async () => {
+    const user = await openApp();
+    await user.click(modeButton(/Higher or Lower/));
+    const q = screen.getByRole('region', { name: 'Question' });
+    expect(q).toHaveTextContent('?');
+    const buttons = within(within(q).getByRole('list')).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/More people|Bigger/), expect.stringMatching(/Fewer people|Smaller/)]));
+    await user.click(buttons[0]);
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/Correct!|Perfect!|Not quite/);
+  });
+
+  it('Map Blitz goes straight to the next country with no pause', async () => {
+    let t = 2_000_000;
+    const user = await openApp({ now: () => t });
+    await user.click(modeButton(/Map Blitz/));
+    const hud = screen.getByRole('group', { name: 'Game status' });
+    expect(hud).toHaveTextContent('Found 0');
+    const first = targetOf();
+    await user.click(screen.getByTestId(`polygon-${first}`));
+    expect(screen.queryByRole('status', { name: '' })).not.toBeInTheDocument();
+    expect(hud).toHaveTextContent('Found 1');
+    expect(screen.getByText(`Got ${first}!`)).toBeInTheDocument();
+    t += 61_000;
+    expect(await screen.findByRole('region', { name: /\/ 10,000/ })).toBeInTheDocument();
+  });
+
+  it('the sound button remembers the choice', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'Turn sound off' }));
+    expect(localStorage.getItem('globe-explorer:muted')).toBe('1');
+    expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument();
+  });
+
+  it('the passport lists stamps still to earn', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'My passport' }));
+    const passport = screen.getByRole('region', { name: 'My passport' });
+    expect(within(passport).getByRole('list', { name: 'Stamps' })).toHaveTextContent('Finish any game.');
+    await user.click(within(passport).getByRole('button', { name: 'Back to games' }));
     expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
   });
 });

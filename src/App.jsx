@@ -4,6 +4,7 @@ import CountryPanel from './components/CountryPanel';
 import Controls from './components/Controls';
 import MainMenu from './components/MainMenu';
 import GameScreen from './components/GameScreen';
+import Passport from './components/Passport';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Banner, ErrorCard, Loader } from './components/StatusMessage';
 import { useCountryData } from './hooks/useCountryData';
@@ -11,6 +12,8 @@ import { useWindowSize } from './hooks/useWindowSize';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useGame } from './hooks/useGame';
 import { isWebGLAvailable } from './utils/webgl';
+import { outlineMap } from './utils/outline';
+import { readMuted, saveMuted } from './utils/sound';
 
 // three.js is large, so the globe is loaded in its own chunk after the page shows.
 const GlobeView = lazy(() => import('./components/GlobeView'));
@@ -18,8 +21,9 @@ const GlobeView = lazy(() => import('./components/GlobeView'));
 const NO_OPTIONS = {};
 
 /**
- * Screens: the menu (pick a game), a game, or free exploring. The globe stays
- * behind all of them. Tapping a country from the menu starts exploring.
+ * Screens: the menu (pick a game), a game, the passport, or free exploring.
+ * The globe stays behind all of them. Tapping a country from the menu starts
+ * exploring.
  */
 export default function App({ gameOptions = NO_OPTIONS }) {
   const { features, index, shapes, countries, retryShapes, retryCountries } = useCountryData();
@@ -32,27 +36,32 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const [autoRotate, setAutoRotate] = useState(true);
   const [hoveredCode, setHoveredCode] = useState(null);
   const [selectedCode, setSelectedCode] = useState(null);
+  const [muted, setMuted] = useState(readMuted);
 
   const entries = useMemo(() => [...index.values()], [index]);
-  const game = useGame(entries, index, gameOptions);
+  const outlines = useMemo(() => outlineMap(features), [features]);
+  const options = useMemo(() => ({ ...gameOptions, shapes: outlines }), [gameOptions, outlines]);
+  const game = useGame(entries, index, options);
   const inGame = screen === 'game' && game.phase !== 'idle';
   const ready = entries.some((e) => e.hasDetails) && shapes.status === 'ready';
 
   // After a round, show the answer on the globe: green for right, red for the guess, an arc between.
-  const result = inGame ? game.result : null;
+  // Map Blitz has no pause, so it flashes the last answer while you look for the next.
+  const result = inGame ? (game.result ?? (game.cfg?.blitz ? game.lastResult : null)) : null;
   const marks = useMemo(() => {
     if (!result) return null;
-    if (result.correct || !result.guess) return { [result.answer]: 'right' };
-    return { [result.guess]: 'wrong', [result.answer]: 'right' };
-  }, [result]);
+    const subject = result.subject ?? result.answer;
+    if (result.correct || !result.guess || !index.has(result.guess)) return { [subject]: 'right' };
+    return { [result.guess]: 'wrong', [subject]: 'right' };
+  }, [result, index]);
   const arc = useMemo(() => {
-    if (!result?.guess || result.correct || !game.cfg?.onGlobe) return null;
+    if (!result?.guess || result.correct || !index.has(result.guess)) return null;
     const from = index.get(result.guess)?.center;
     const to = index.get(result.answer)?.center;
     return from && to ? { from, to } : null;
-  }, [result, game.cfg, index]);
+  }, [result, index]);
 
-  const focusCode = inGame ? (result ? result.answer : null) : screen === 'explore' ? selectedCode : null;
+  const focusCode = inGame ? (game.result ? (game.result.subject ?? game.result.answer) : null) : screen === 'explore' ? selectedCode : null;
   const focusEntry = focusCode ? index.get(focusCode) : null;
   const selected = screen === 'explore' && selectedCode ? index.get(selectedCode) : null;
 
@@ -68,6 +77,10 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     setSelectedCode(code);
   }, []);
   const close = useCallback(() => setSelectedCode(null), []);
+  const toggleMute = () => {
+    saveMuted(!muted);
+    setMuted(!muted);
+  };
   const toMenu = () => {
     game.quit();
     setSelectedCode(null);
@@ -136,24 +149,28 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   }
 
   const showMenu = screen === 'menu' || gameGone;
+  const passport = screen === 'passport';
 
   return (
     <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`}>
+      <div className="sky" aria-hidden="true" />
       <main className="globe-layer" aria-label="Interactive 3D globe">
         {globeArea}
       </main>
-      <div className="vignette" aria-hidden="true" />
 
       {!inGame && (
         <header className="topbar">
           <button type="button" className="brand" onClick={toMenu} aria-label="Globe Explorer home">
-            <span className="brand__logo" aria-hidden="true" />
-            <h1 className="brand__title">
-              Globe<span>Explorer</span>
-            </h1>
+            <span className="brand__logo" aria-hidden="true">
+              <span>GE</span>
+            </span>
+            <h1 className="brand__title">Globe Explorer</h1>
           </button>
           <div className="topbar__actions">
             <SearchBar entries={entries} onSelect={explore} disabled={entries.length === 0} />
+            <button type="button" className="hud__btn topbar__sound" onClick={toggleMute} aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}>
+              {muted ? '🔇' : '🔊'}
+            </button>
             {screen === 'explore' && (
               <button type="button" className="btn-game btn-game--go btn-game--small" onClick={toMenu}>
                 Play
@@ -167,9 +184,34 @@ export default function App({ gameOptions = NO_OPTIONS }) {
         <Banner onRetry={retryCountries}>Country details couldn’t load. The globe still works.</Banner>
       )}
 
-      {showMenu && <MainMenu best={game.best} ready={ready} globeOk={webglOk} onPlay={play} onExplore={() => explore()} />}
+      {showMenu && (
+        <MainMenu
+          best={game.best}
+          level={game.level}
+          daily={game.profile.daily}
+          ready={ready}
+          globeOk={webglOk}
+          onPlay={play}
+          onExplore={() => explore()}
+          onPassport={() => setScreen('passport')}
+          now={gameOptions.now}
+        />
+      )}
 
-      {inGame && <GameScreen game={game} index={index} entries={entries} onLearn={learn} now={gameOptions.now} />}
+      {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
+
+      {inGame && (
+        <GameScreen
+          game={game}
+          index={index}
+          entries={entries}
+          outlines={outlines}
+          onLearn={learn}
+          muted={muted}
+          onToggleMute={toggleMute}
+          now={gameOptions.now}
+        />
+      )}
 
       {screen === 'explore' && (
         <Controls

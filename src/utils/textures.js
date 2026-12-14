@@ -5,5 +5,4 @@ export const EARTH_TEXTURES = {
   bump: `${TEXTURES}earth-bump.jpg`, // mountains
   water: `${TEXTURES}earth-water.jpg`, // makes oceans shine, land matte
   clouds: `${TEXTURES}clouds-alpha.jpg`,
-  sky: `${TEXTURES}night-sky.jpg`,
 };

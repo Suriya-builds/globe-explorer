@@ -1,89 +1,191 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
-import { GAME_MODES, MAX_CLUES, choicePoints, distanceKm, globePoints, makeGame } from '../utils/game';
+import {
+  GAME_MODES,
+  KINDS,
+  MAX_CLUES,
+  choicePoints,
+  dateKey,
+  distanceKm,
+  globePoints,
+  grade,
+  makeGame,
+  questionSeconds,
+  streakBonus,
+} from '../utils/game';
+import { award, cleanProfile, levelOf } from '../utils/profile';
 
 const BEST_KEY = 'globe-explorer:best';
+const PROFILE_KEY = 'globe-explorer:profile';
 
-function readBest() {
+function readJson(key) {
   try {
-    const parsed = JSON.parse(globalThis.localStorage?.getItem(BEST_KEY) ?? '{}');
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null');
   } catch {
-    return {}; // storage blocked (private mode, sandboxed page): just don't remember
+    return null; // storage blocked (private mode, sandboxed page): just don't remember
   }
 }
 
-const fresh = { phase: 'idle', mode: null, questions: [], index: 0, results: [], clues: 1, startedAt: 0, newBest: false };
+function writeJson(key, value) {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage is optional
+  }
+}
+
+const fresh = {
+  phase: 'idle',
+  mode: null,
+  questions: [],
+  index: 0,
+  results: [],
+  clues: 1,
+  startedAt: 0,
+  streak: 0,
+  bestStreak: 0,
+  today: null,
+  newBest: false,
+  gain: null,
+};
+
+function finish(state) {
+  const total = state.results.reduce((s, r) => s + r.points, 0);
+  const prev = state.best[state.mode] ?? 0;
+  const { profile, gain } = award(state.profile, {
+    mode: state.mode,
+    results: state.results,
+    score: total,
+    grade: grade(total).letter,
+    bestStreak: state.bestStreak,
+    today: state.today,
+  });
+  return {
+    ...state,
+    phase: 'summary',
+    newBest: total > prev,
+    best: { ...state.best, [state.mode]: Math.max(prev, total) },
+    profile,
+    gain,
+  };
+}
 
 function reducer(state, action) {
   switch (action.type) {
     case 'start':
       if (!action.questions.length) return state;
-      return { ...fresh, best: state.best, phase: 'playing', mode: action.mode, questions: action.questions, startedAt: action.now };
-    case 'result':
+      return {
+        ...fresh,
+        best: state.best,
+        profile: state.profile,
+        phase: 'playing',
+        mode: action.mode,
+        questions: action.questions,
+        startedAt: action.now,
+        today: action.today,
+      };
+    case 'result': {
       if (state.phase !== 'playing') return state;
-      return { ...state, phase: 'reveal', results: [...state.results, action.result] };
+      const streak = action.result.correct ? state.streak + 1 : 0;
+      const bonus = streakBonus(action.result.points, streak);
+      const result = { ...action.result, base: action.result.points, bonus, points: action.result.points + bonus, streak };
+      const moved = { ...state, results: [...state.results, result], streak, bestStreak: Math.max(state.bestStreak, streak) };
+      if (GAME_MODES[state.mode].blitz) {
+        // Map Blitz keeps going with no pause; the clock runs for the whole game
+        if (state.index + 1 >= state.questions.length) return finish(moved);
+        return { ...moved, index: state.index + 1 };
+      }
+      return { ...moved, phase: 'reveal' };
+    }
     case 'clue':
       if (state.phase !== 'playing') return state;
       return { ...state, clues: Math.min(state.clues + 1, MAX_CLUES, state.questions[state.index]?.clues?.length ?? 1) };
-    case 'next': {
+    case 'next':
       if (state.phase !== 'reveal') return state;
       if (state.index + 1 < state.questions.length) {
         return { ...state, phase: 'playing', index: state.index + 1, clues: 1, startedAt: action.now };
       }
-      const total = state.results.reduce((s, r) => s + r.points, 0);
-      const prev = state.best[state.mode] ?? 0;
-      return { ...state, phase: 'summary', newBest: total > prev, best: { ...state.best, [state.mode]: Math.max(prev, total) } };
-    }
+      return finish(state);
+    case 'end':
+      return state.phase === 'playing' ? finish(state) : state;
     case 'quit':
-      return { ...fresh, best: state.best };
+      return { ...fresh, best: state.best, profile: state.profile };
     default:
       return state;
   }
 }
 
+function init() {
+  const best = readJson(BEST_KEY);
+  return { ...fresh, best: best && typeof best === 'object' ? best : {}, profile: cleanProfile(readJson(PROFILE_KEY)) };
+}
+
 /**
  * Game state for App: start a mode, answer (by option or by tapping the globe),
- * time out, take clues, move on, and see the summary. Best scores per mode are
- * kept in localStorage when the browser allows it.
+ * time out, take clues, move on, and see the summary with XP and stamps.
+ * Best scores and the passport are kept in localStorage when the browser allows it.
+ * `shapes` (a Map of country code to outline) is needed for Shape Shifter.
  */
-export function useGame(entries, index, { rng = Math.random, now = Date.now } = {}) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => ({ ...fresh, best: readBest() }));
+export function useGame(entries, index, { rng = Math.random, now = Date.now, shapes } = {}) {
+  const [state, dispatch] = useReducer(reducer, undefined, init);
 
-  useEffect(() => {
-    try {
-      globalThis.localStorage?.setItem(BEST_KEY, JSON.stringify(state.best));
-    } catch {
-      // ignore: storage is optional
-    }
-  }, [state.best]);
+  useEffect(() => writeJson(BEST_KEY, state.best), [state.best]);
+  useEffect(() => writeJson(PROFILE_KEY, state.profile), [state.profile]);
 
   const question = state.phase === 'playing' || state.phase === 'reveal' ? state.questions[state.index] : null;
   const cfg = state.mode ? GAME_MODES[state.mode] : null;
-  const limitMs = cfg ? cfg.seconds * 1000 : 0;
+  const kind = question?.mode ?? null;
+  const onGlobe = Boolean(kind && KINDS[kind]?.onGlobe);
+  const limitMs = cfg ? (cfg.blitz ? cfg.seconds : questionSeconds(state.mode, kind)) * 1000 : 0;
 
-  const start = useCallback((mode) => dispatch({ type: 'start', mode, questions: makeGame(mode, entries, rng), now: now() }), [entries, rng, now]);
+  const start = useCallback(
+    (mode) => {
+      const t = now();
+      const today = dateKey(t);
+      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today }), now: t });
+    },
+    [entries, rng, now, shapes],
+  );
 
   const answer = useCallback(
     (code) => {
       if (state.phase !== 'playing' || !question) return;
       const msLeft = Math.max(0, limitMs - (now() - state.startedAt));
       const correct = code === question.answer;
+      const base = { guess: code, correct, kind, subject: question.subject ?? question.answer, answer: question.answer, msLeft, clues: state.clues };
       let result;
-      if (cfg.onGlobe) {
+      if (onGlobe) {
         const km = correct ? 0 : distanceKm(index.get(code)?.center, index.get(question.answer)?.center);
-        result = { guess: code, correct, km, points: globePoints(state.mode, { correct, km, cluesUsed: state.clues }) };
+        result = { ...base, km, points: globePoints(state.mode, { correct, km, cluesUsed: state.clues, kind }) };
       } else {
-        result = { guess: code, correct, points: choicePoints(state.mode, { correct, msLeft }) };
+        result = { ...base, points: choicePoints(state.mode, { correct, msLeft, kind }) };
       }
-      dispatch({ type: 'result', result: { ...result, answer: question.answer, msLeft, clues: state.clues } });
+      dispatch({ type: 'result', result });
     },
-    [state.phase, state.mode, state.startedAt, state.clues, question, cfg, limitMs, index, now],
+    [state.phase, state.mode, state.startedAt, state.clues, question, kind, onGlobe, limitMs, index, now],
   );
 
   const timeout = useCallback(() => {
     if (state.phase !== 'playing' || !question) return;
-    dispatch({ type: 'result', result: { guess: null, correct: false, timedOut: true, points: 0, km: null, msLeft: 0, answer: question.answer, clues: state.clues } });
-  }, [state.phase, state.clues, question]);
+    if (cfg?.blitz) {
+      dispatch({ type: 'end' });
+      return;
+    }
+    dispatch({
+      type: 'result',
+      result: {
+        guess: null,
+        correct: false,
+        timedOut: true,
+        points: 0,
+        km: null,
+        msLeft: 0,
+        kind,
+        subject: question.subject ?? question.answer,
+        answer: question.answer,
+        clues: state.clues,
+      },
+    });
+  }, [state.phase, state.clues, question, cfg, kind]);
 
   const clue = useCallback(() => dispatch({ type: 'clue' }), []);
   const next = useCallback(() => dispatch({ type: 'next', now: now() }), [now]);
@@ -91,10 +193,30 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now } = 
 
   const score = state.results.reduce((s, r) => s + r.points, 0);
   const result = state.phase === 'reveal' ? state.results[state.results.length - 1] : null;
-  const awaitingGlobe = state.phase === 'playing' && Boolean(cfg?.onGlobe);
+  const lastResult = state.results[state.results.length - 1] ?? null;
+  const awaitingGlobe = state.phase === 'playing' && onGlobe;
+  const level = levelOf(state.profile.xp);
 
   return useMemo(
-    () => ({ ...state, cfg, question, result, score, limitMs, total: state.questions.length, awaitingGlobe, start, answer, timeout, clue, next, quit }),
-    [state, cfg, question, result, score, limitMs, awaitingGlobe, start, answer, timeout, clue, next, quit],
+    () => ({
+      ...state,
+      cfg,
+      kind,
+      question,
+      result,
+      lastResult,
+      score,
+      limitMs,
+      level,
+      total: state.questions.length,
+      awaitingGlobe,
+      start,
+      answer,
+      timeout,
+      clue,
+      next,
+      quit,
+    }),
+    [state, cfg, kind, question, result, lastResult, score, limitMs, level, awaitingGlobe, start, answer, timeout, clue, next, quit],
   );
 }

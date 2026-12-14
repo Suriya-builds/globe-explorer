@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Flag from './Flag';
+import Silhouette from './Silhouette';
+import Confetti from './Confetti';
+import { LevelBar, Stamp } from './Passport';
 import { useArticle } from '../hooks/useArticle';
 import { rankFacts } from '../utils/facts';
-import { GAME_MODES, MAX_SCORE, grade, roundMax } from '../utils/game';
-import { formatNumber } from '../utils/format';
+import { GAME_MODES, KINDS, MAX_SCORE, grade, roundMax } from '../utils/game';
+import { STAMPS } from '../utils/profile';
+import { formatArea, formatNumber, formatPopulationWords } from '../utils/format';
+import { play } from '../utils/sound';
 
 /** Counts down from the round's start; calls onExpire once when time runs out. */
 function useCountdown(active, startedAt, limitMs, onExpire, now) {
@@ -20,11 +25,16 @@ function useCountdown(active, startedAt, limitMs, onExpire, now) {
   return left;
 }
 
+const statText = (entry, stat) => (stat === 'area' ? formatArea(entry?.area) : formatPopulationWords(entry?.population));
+
 /** Everything on screen during a game: top bar, question, round result, final score. */
-export default function GameScreen({ game, index, entries, onLearn, now = Date.now }) {
+export default function GameScreen({ game, index, entries, outlines, onLearn, muted = false, onToggleMute, now = Date.now }) {
   const playing = game.phase === 'playing';
   const msLeft = useCountdown(playing, game.startedAt, game.limitMs, game.timeout, now);
   const name = (code) => index.get(code)?.name ?? code;
+  const secs = Math.ceil(msLeft / 1000);
+  const count = game.results.length;
+  const last = game.lastResult;
 
   // Keys: 1-4 answer a multiple-choice question, Enter moves on after a round.
   useEffect(() => {
@@ -41,21 +51,34 @@ export default function GameScreen({ game, index, entries, onLearn, now = Date.n
     return () => window.removeEventListener('keydown', onKey);
   }, [game]);
 
-  if (game.phase === 'summary') return <Summary game={game} index={index} />;
+  // Sounds for each answer, the last seconds, and the end of the game.
+  const heard = useRef(0);
+  useEffect(() => {
+    if (count > heard.current && last) play(last.correct ? 'right' : 'wrong', muted);
+    heard.current = count;
+  }, [count, last, muted]);
+  const lowTick = playing && secs <= 5 && secs > 0 ? secs : 0;
+  useEffect(() => {
+    if (lowTick) play('tick', muted);
+  }, [lowTick, muted]);
+
+  if (game.phase === 'summary') return <Summary game={game} index={index} muted={muted} />;
   if (!game.question) return null;
 
   const q = game.question;
-  const secs = Math.ceil(msLeft / 1000);
   const timePct = game.limitMs ? (msLeft / game.limitMs) * 100 : 0;
+  const blitz = Boolean(game.cfg?.blitz);
+  const found = game.results.filter((r) => r.correct).length;
 
   return (
     <>
+      {count > 0 && <div key={`flash-${count}`} className={`flash ${last?.correct ? 'is-right' : 'is-wrong'}`} aria-hidden="true" />}
+
       <div className="hud" role="group" aria-label="Game status">
-        <div className="hud__cell">
-          <span className="hud__label">{GAME_MODES[game.mode].label}</span>
-          <span className="hud__value">
-            Round {game.index + 1}/{game.total}
-          </span>
+        <div className={`hud__mode mode--${game.cfg.color}`}>
+          <span aria-hidden="true">{game.cfg.icon}</span>
+          <span className="hud__label">{game.cfg.label}</span>
+          <span className="hud__value">{blitz ? `Found ${found}` : `Round ${game.index + 1}/${game.total}`}</span>
         </div>
         <div className={`hud__timer${playing && secs <= 5 ? ' is-low' : ''}`} aria-label={`${secs} seconds left`}>
           <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -64,17 +87,32 @@ export default function GameScreen({ game, index, entries, onLearn, now = Date.n
           </svg>
           <span>{playing ? secs : '–'}</span>
         </div>
-        <div className="hud__cell hud__cell--end">
+        <div className="hud__score">
           <span className="hud__label">Score</span>
-          <span className="hud__value hud__value--score">{formatNumber(game.score)}</span>
+          <span className="hud__value">{formatNumber(game.score)}</span>
+          {last && last.points > 0 && (
+            <span key={`pop-${count}`} className="hud__pop" aria-hidden="true">
+              +{formatNumber(last.points)}
+            </span>
+          )}
         </div>
-        <button type="button" className="hud__quit" onClick={game.quit} aria-label="Quit game">
-          ✕
-        </button>
+        {game.streak >= 2 && (
+          <div key={`streak-${game.streak}`} className="hud__streak" aria-label={`${game.streak} right in a row`}>
+            🔥 {game.streak}
+          </div>
+        )}
+        <div className="hud__buttons">
+          <button type="button" className="hud__btn" onClick={onToggleMute} aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}>
+            {muted ? '🔇' : '🔊'}
+          </button>
+          <button type="button" className="hud__btn" onClick={game.quit} aria-label="Quit game">
+            ✕
+          </button>
+        </div>
       </div>
 
       {playing ? (
-        <Question game={game} q={q} name={name} />
+        <Question game={game} q={q} index={index} outlines={outlines} name={name} />
       ) : (
         <RoundResult game={game} q={q} index={index} entries={entries} name={name} onLearn={onLearn} />
       )}
@@ -82,86 +120,143 @@ export default function GameScreen({ game, index, entries, onLearn, now = Date.n
   );
 }
 
-function Question({ game, q, name }) {
-  const entry = { flag: q.flag };
-  if (q.mode === 'pinpoint') {
+function Question({ game, q, index, outlines, name }) {
+  const kind = q.mode;
+  if (kind === 'pinpoint') {
+    const last = game.cfg.blitz ? game.lastResult : null;
     return (
-      <div className="qcard qcard--globe" role="region" aria-label="Question">
-        <span className="qcard__kicker">Tap it on the globe</span>
-        <p className="qcard__target">{name(q.answer)}</p>
-        <p className="qcard__hint">Spin and zoom the Earth, then tap the country.</p>
+      <div className="postcard postcard--q postcard--globe" role="region" aria-label="Question">
+        <div className="postcard__inner">
+          <span className="qcard__kicker">{game.cfg.blitz ? 'Find it, fast' : 'Tap it on the globe'}</span>
+          <p className="qcard__target">{name(q.answer)}</p>
+          {last ? (
+            <p key={game.results.length} className={`blitz-note ${last.correct ? 'is-right' : 'is-wrong'}`}>
+              {last.correct ? `Got ${name(last.answer)}!` : `Missed: that was ${name(last.guess)}.`}
+            </p>
+          ) : (
+            <p className="qcard__hint">Spin and zoom the Earth, then tap the country.</p>
+          )}
+        </div>
       </div>
     );
   }
-  if (q.mode === 'mystery') {
+  if (kind === 'mystery') {
     const shown = q.clues.slice(0, game.clues);
     return (
-      <div className="qcard qcard--globe" role="region" aria-label="Question">
-        <span className="qcard__kicker">Mystery country · tap your guess on the globe</span>
-        <ol className="clues" aria-label="Clues">
-          {shown.map((c, i) => (
-            <li key={i} className="clue">
-              <span className="clue__n">{i + 1}</span>
-              {c}
-            </li>
-          ))}
-        </ol>
-        {game.clues < q.clues.length && (
-          <button type="button" className="btn-game btn-game--small" onClick={game.clue}>
-            Another clue (−15%)
-          </button>
-        )}
+      <div className="postcard postcard--q postcard--globe" role="region" aria-label="Question">
+        <div className="postcard__inner">
+          <span className="qcard__kicker">Mystery country: tap your guess on the globe</span>
+          <ol className="clues" aria-label="Clues">
+            {shown.map((c, i) => (
+              <li key={i} className="clue">
+                <span className="clue__n">{i + 1}</span>
+                {c}
+              </li>
+            ))}
+          </ol>
+          {game.clues < q.clues.length && (
+            <button type="button" className="btn-game btn-game--small btn-game--ghost" onClick={game.clue}>
+              Another clue (−15%)
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+  if (kind === 'higherlower') {
+    const a = index.get(q.a);
+    const b = index.get(q.b);
+    return (
+      <div className="postcard postcard--q" role="region" aria-label="Question">
+        <div className="postcard__inner">
+          <span className="qcard__kicker">{q.stat === 'area' ? 'Bigger or smaller?' : 'More people or fewer?'}</span>
+          <div className="versus">
+            <div className="versus__card">
+              <Flag flag={a?.flag} name={a?.name} className="versus__flag" />
+              <p className="versus__name">{a?.name}</p>
+              <p className="versus__stat">{statText(a, q.stat)}</p>
+            </div>
+            <span className="versus__vs" aria-hidden="true">
+              vs
+            </span>
+            <div className="versus__card versus__card--mystery">
+              <Flag flag={b?.flag} name={b?.name} className="versus__flag" />
+              <p className="versus__name">{b?.name}</p>
+              <p className="versus__stat">?</p>
+            </div>
+          </div>
+          <ul className="answers answers--2" aria-label={q.prompt}>
+            {q.options.map((o, i) => (
+              <li key={o.code}>
+                <button type="button" className={`answer answer--${o.code}`} onClick={() => game.answer(o.code)}>
+                  <kbd aria-hidden="true">{i + 1}</kbd>
+                  <span>{o.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }
   return (
-    <div className="qcard" role="region" aria-label="Question">
-      <span className="qcard__kicker">{q.prompt}</span>
-      {q.mode === 'flags' && <Flag flag={entry.flag} label="The mystery flag" className="qcard__flag" />}
-      <ul className={`answers answers--${q.options.length}`} aria-label={q.prompt}>
-        {q.options.map((o, i) => (
-          <li key={o.code}>
-            <button type="button" className="answer" onClick={() => game.answer(o.code)}>
-              <kbd aria-hidden="true">{i + 1}</kbd>
-              {o.flag && <Flag flag={o.flag} name={o.label} className="answer__flag" />}
-              <span>{o.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div className="postcard postcard--q" role="region" aria-label="Question">
+      <div className="postcard__inner">
+        <span className="qcard__kicker">{q.prompt}</span>
+        {kind === 'flags' && <Flag flag={q.flag} label="The mystery flag" className="qcard__flag" />}
+        {kind === 'silhouette' && <Silhouette geometry={outlines?.get(q.answer)} className="qcard__shape" />}
+        <ul className={`answers answers--${q.options.length}`} aria-label={q.prompt}>
+          {q.options.map((o, i) => (
+            <li key={o.code}>
+              <button type="button" className="answer" onClick={() => game.answer(o.code)}>
+                <kbd aria-hidden="true">{i + 1}</kbd>
+                {o.flag && <Flag flag={o.flag} name={o.label} className="answer__flag" />}
+                <span>{o.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
 function RoundResult({ game, q, index, entries, name, onLearn }) {
   const r = game.result;
-  const answer = index.get(q.answer);
-  const article = useArticle(q.answer);
+  const subject = r.subject ?? q.answer;
+  const entry = index.get(subject);
+  const article = useArticle(subject);
   const fact = useMemo(() => {
-    const list = [...(article.data?.facts ?? []), ...rankFacts(answer, entries)];
+    const list = [...(article.data?.facts ?? []), ...rankFacts(entry, entries)];
     return list.length ? list[game.index % list.length] : null;
-  }, [article.data, answer, entries, game.index]);
+  }, [article.data, entry, entries, game.index]);
 
+  const onGlobe = KINDS[q.mode]?.onGlobe;
   let headline;
   if (r.timedOut) headline = 'Time’s up!';
-  else if (r.correct) headline = r.points >= roundMax(game.mode) * 0.9 ? 'Perfect!' : 'Correct!';
-  else if (game.cfg.onGlobe && r.km != null) headline = r.km < 1000 ? 'So close!' : 'Not quite';
+  else if (r.correct) headline = r.base >= roundMax(game.mode) * 0.9 ? 'Perfect!' : 'Correct!';
+  else if (onGlobe && r.km != null) headline = r.km < 1000 ? 'So close!' : 'Not quite';
   else headline = 'Not quite';
 
   let detail;
-  if (r.timedOut) detail = `It was ${name(q.answer)}.`;
-  else if (game.cfg.onGlobe) detail = r.correct ? `You found ${name(q.answer)}.` : `You tapped ${name(r.guess)}, ${formatNumber(r.km)} km from ${name(q.answer)}.`;
-  else if (q.mode === 'capitals') detail = `The capital of ${name(q.answer)} is ${answer?.capital?.[0] ?? '?'}.`;
-  else if (q.mode === 'population') detail = `${name(q.answer)} has more people.`;
+  if (r.timedOut && q.mode !== 'higherlower') detail = `It was ${name(q.answer)}.`;
+  else if (onGlobe) detail = r.correct ? `You found ${name(q.answer)}.` : `You tapped ${name(r.guess)}, ${formatNumber(r.km)} km from ${name(q.answer)}.`;
+  else if (q.mode === 'capitals') detail = `The capital of ${name(q.answer)} is ${entry?.capital?.[0] ?? '?'}.`;
+  else if (q.mode === 'higherlower') {
+    const a = index.get(q.a);
+    detail = `${entry?.name}: ${statText(entry, q.stat)}. ${a?.name}: ${statText(a, q.stat)}.`;
+  } else if (q.mode === 'silhouette') detail = r.correct ? `That’s the shape of ${name(q.answer)}.` : `That was the shape of ${name(q.answer)}.`;
   else detail = r.correct ? `That’s the flag of ${name(q.answer)}.` : `That was the flag of ${name(q.answer)}.`;
 
-  const last = game.index + 1 >= game.total;
-  const pct = Math.round((r.points / roundMax(game.mode)) * 100);
+  const lastRound = game.index + 1 >= game.total;
+  const pct = Math.round((r.base / roundMax(game.mode)) * 100);
+  const party = r.correct && r.base >= roundMax(game.mode) * 0.9;
 
   return (
     <div className={`result ${r.correct ? 'is-right' : 'is-wrong'}`} role="status" aria-live="polite">
+      {party && <Confetti key={game.results.length} count={28} />}
       <div className="result__top">
-        <Flag flag={answer?.flag} name={answer?.name} className="result__flag" />
+        <Flag flag={entry?.flag} name={entry?.name} className="result__flag" />
         <div>
           <p className="result__headline">{headline}</p>
           <p className="result__detail">{detail}</p>
@@ -173,37 +268,83 @@ function RoundResult({ game, q, index, entries, name, onLearn }) {
       <div className="meter" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </div>
+      {r.bonus > 0 && (
+        <p className="result__streak">
+          🔥 Streak of {r.streak}: +{formatNumber(r.bonus)} bonus
+        </p>
+      )}
       {fact && (
         <p className="result__fact">
           <strong>{fact.lead}:</strong> {fact.text}
         </p>
       )}
       <div className="result__actions">
-        <button type="button" className="btn-game btn-game--ghost btn-game--small" onClick={() => onLearn(q.answer)}>
-          About {name(q.answer)}
+        <button type="button" className="btn-game btn-game--ghost btn-game--small" onClick={() => onLearn(subject)}>
+          About {name(subject)}
         </button>
         <button type="button" className="btn-game btn-game--go" onClick={game.next} autoFocus>
-          {last ? 'See results' : 'Next round'}
+          {lastRound ? 'See results' : 'Next round'}
         </button>
       </div>
     </div>
   );
 }
 
-function Summary({ game, index }) {
+function Summary({ game, index, muted }) {
   const g = grade(game.score);
+  const gain = game.gain;
+  const fresh = new Set(gain?.newStamps ?? []);
+  const blitz = Boolean(game.cfg?.blitz);
+
+  useEffect(() => {
+    play('win', muted);
+    if (gain?.newStamps?.length) setTimeout(() => play('stamp', muted), 500);
+    if (gain?.levelUp) setTimeout(() => play('levelup', muted), 900);
+    // only when the summary first shows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <section className="summary" aria-labelledby="summary-title">
-      <p className="summary__kicker">{GAME_MODES[game.mode].label} · game over</p>
-      <div className={`summary__grade grade--${g.letter}`} aria-label={`Grade ${g.letter}`}>{g.letter}</div>
-      <h2 id="summary-title" className="summary__score">
-        {formatNumber(game.score)} <span>/ {formatNumber(MAX_SCORE)}</span>
-      </h2>
-      <p className="summary__line">{g.line}</p>
+      {g.letter !== 'D' && <Confetti />}
+      <div className="summary__head">
+        <div className={`summary__grade grade--${g.letter}`} aria-label={`Grade ${g.letter}`}>
+          {g.letter}
+        </div>
+        <div>
+          <p className="summary__mode">{GAME_MODES[game.mode].label}</p>
+          <h2 id="summary-title" className="summary__score">
+            {formatNumber(game.score)} <span>/ {formatNumber(MAX_SCORE)}</span>
+          </h2>
+          <p className="summary__line">{g.line}</p>
+        </div>
+      </div>
       {game.newBest && <p className="summary__best">🏆 New personal best!</p>}
+
+      {gain && (
+        <div className="summary__xp">
+          <p className="summary__gain">
+            +{formatNumber(gain.xp)} XP{gain.levelUp && <strong> · Level up!</strong>}
+          </p>
+          <LevelBar level={gain.after} />
+        </div>
+      )}
+
+      {fresh.size > 0 && (
+        <>
+          <h3 className="summary__subhead">New stamps</h3>
+          <ul className="stamps stamps--new" aria-label="New stamps">
+            {STAMPS.filter((s) => fresh.has(s.id)).map((s, i) => (
+              <Stamp key={s.id} stamp={s} earned fresh tilt={i % 2 ? 6 : -6} />
+            ))}
+          </ul>
+        </>
+      )}
+
       <ol className="summary__rounds" aria-label="Rounds">
         {game.results.map((r, i) => {
-          const e = index.get(r.answer);
+          const e = index.get(r.subject ?? r.answer);
+          if (blitz && !r.correct) return null;
           return (
             <li key={i} className={r.correct ? 'is-right' : 'is-wrong'}>
               <span className="summary__n">{i + 1}</span>

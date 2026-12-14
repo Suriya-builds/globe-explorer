@@ -9,18 +9,28 @@ the free **REST Countries** API.
 
 ## Features
 
-- Five games, each scored out of 10,000 points, with a timer, round results,
-  a final grade (S, A, B, C, D) and a remembered best score per game:
-  - **Pinpoint**: a country is named, tap it on the globe. Full points for the
-    right country, fewer the further away you tap. An arc shows how far off
-    you were
-  - **Mystery Country**: read clues (population, languages, region, capital
-    hint) and tap your guess. Each extra clue costs 15%
-  - **Flag Frenzy**, **Capital Rush** and **Bigger Crowd**: quick-fire
-    multiple choice, faster answers score more. Number keys `1` to `4` answer
+- Seven games plus a daily trip, each scored out of 10,000 points, with a
+  timer, round results, a final grade (S, A, B, C, D) and a best score:
+  - **Pinpoint**: a country is named, tap it on the globe. Closer taps score
+    more, and an arc shows how far off you were
+  - **Shape Shifter**: name the country from its outline alone
+  - **Flag Frenzy** and **Capital Rush**: quick-fire multiple choice, faster
+    answers score more. Number keys `1` to `4` answer
+  - **Higher or Lower**: more people or fewer, bigger or smaller, in a chain
+  - **Mystery Country**: read clues and tap your guess; each extra clue costs 15%
+  - **Map Blitz**: one minute to find as many countries as you can
+  - **Daily trip**: six mixed rounds, the same for every player on a day
+- Game feel: streak bonuses (+10% per answer from 3 in a row, up to +50%),
+  score pop-ups, screen flashes, a shake for a miss, confetti, and little
+  sounds made in the browser (with a mute button that is remembered)
+- A passport: XP and ten levels (Day tripper to Earth master), and eleven
+  stamps to collect, kept in the browser
+- Look: "airmail arcade", a painted night sky, postcards with airmail
+  stripes, games as luggage tickets, ink outlines and passport stamps.
+  Fonts are Lilita One and Nunito, bundled (no font CDN)
 - Every round ends with a fact about the country and a button to learn more
 - Realistic Earth: NASA Blue Marble satellite imagery, relief bumps, shiny
-  oceans, drifting clouds, a blue atmosphere and a starry sky
+  oceans, drifting clouds and a blue atmosphere, over a painted sky
 - Rich country sheet inside the app: key numbers, "Did you know?" facts,
   history, and tabs for geography, people, government, economy, energy,
   transport and more, built from The World Factbook (242 countries, bundled)
@@ -168,9 +178,10 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/utils/webgl.test.js` | WebGL detection |
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
-| `src/utils/game.test.js` | Scoring, distance, grades, mystery clues that never give the answer away, game building |
+| `src/utils/game.test.js` | Scoring, streak bonus, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
+| `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, broken stored data, country outlines |
 | `src/utils/features.test.js` | Question rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
-| `src/features.test.jsx` | Realistic globe, country sheet tabs, every game mode (taps, arcs, clues, keys, timer, summary, quit) |
+| `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP and stamps, quit), sound button, passport |
 | `src/App.test.jsx` | Whole-app flows: menu, load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
@@ -178,8 +189,10 @@ every push to `main` and on pull requests.
 
 ## Credits
 
-- Country data: [REST Countries](https://restcountries.com)
+- Country data: [REST Countries](https://restcountries.com); the offline snapshot uses [mledoze/countries](https://github.com/mledoze/countries) (Open Database License 1.0, so a public site needs to credit it and share changes to that data under the same licence)
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com) (public domain), via the react-globe.gl examples
 - Encyclopedia text: [The World Factbook](https://www.cia.gov/the-world-factbook/) (public domain), via [factbook.json](https://github.com/factbook/factbook.json)
-- Earth, clouds and sky textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
+- Earth and cloud textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
+- Fonts: [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito), SIL Open Font License 1.1 (licence files in `src/assets/fonts`)
+- Sounds: made in code with the Web Audio API, no sound files
 - Globe: [react-globe.gl](https://github.com/vasturiano/react-globe.gl) by Vasco Asturiano

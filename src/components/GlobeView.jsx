@@ -15,7 +15,8 @@ import { EARTH_TEXTURES } from '../utils/textures';
  * This file is lazy-loaded, so three.js only downloads when it's needed.
  *
  * Looks: a satellite photo of Earth with relief, shiny oceans, a slowly
- * drifting cloud layer, an atmosphere glow and a starry sky. Country shapes
+ * drifting cloud layer and an atmosphere glow, floating on the page's own
+ * painted sky (the canvas is see-through). Country shapes
  * sit on top: invisible in Satellite mode (borders only), coloured otherwise.
  */
 export default function GlobeView({
@@ -145,14 +146,13 @@ export default function GlobeView({
       ref={globeRef}
       width={width}
       height={height}
-      backgroundColor="#000005"
-      backgroundImageUrl={EARTH_TEXTURES.sky}
+      backgroundColor="rgba(0, 0, 0, 0)"
       globeImageUrl={EARTH_TEXTURES.day}
       bumpImageUrl={EARTH_TEXTURES.bump}
       globeMaterial={globeMaterial}
       showAtmosphere
-      atmosphereColor="#8ec5ff"
-      atmosphereAltitude={0.17}
+      atmosphereColor="#9fdcff"
+      atmosphereAltitude={0.2}
       showGraticules={!satellite}
       polygonsData={features}
       polygonCapColor={capColor}
@@ -167,12 +167,12 @@ export default function GlobeView({
         if (code) onSelect(code);
       }}
       ringsData={rings}
-      ringColor={() => (t) => `rgba(255, 210, 63, ${1 - t})`}
+      ringColor={() => (t) => `rgba(255, 200, 61, ${1 - t})`}
       ringMaxRadius={4}
       ringPropagationSpeed={reducedMotion ? 0 : 2.5}
       ringRepeatPeriod={900}
       arcsData={arcs}
-      arcColor={() => ['rgba(255, 93, 115, 0.95)', 'rgba(126, 242, 154, 0.95)']}
+      arcColor={() => ['rgba(240, 56, 74, 0.95)', 'rgba(47, 217, 155, 0.95)']}
       arcStroke={0.6}
       arcAltitudeAutoScale={0.4}
       arcDashLength={0.35}

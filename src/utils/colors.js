@@ -11,8 +11,8 @@ export const COLOR_MODES = {
   population: 'Population',
 };
 
-export const QUIZ_RIGHT_COLOR = '#22c55e';
-export const QUIZ_WRONG_COLOR = '#ef4444';
+export const QUIZ_RIGHT_COLOR = '#2fd99b';
+export const QUIZ_WRONG_COLOR = '#f0384a';
 
 export const REGION_COLORS = {
   Africa: '#f59e0b',
@@ -24,8 +24,8 @@ export const REGION_COLORS = {
 };
 
 export const UNKNOWN_COLOR = '#64748b';
-export const HOVER_COLOR = '#fde047';
-export const SELECTED_COLOR = '#f472b6';
+export const HOVER_COLOR = '#ffc83d';
+export const SELECTED_COLOR = '#ff6fb5';
 
 // Population scale endpoints (people) and colours.
 export const POPULATION_MIN = 1e5;

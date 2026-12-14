@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   GAME_MODES, MAX_SCORE, MODE_ORDER, choicePoints, distanceKm, globePoints, grade, makeGame, mysteryClues, redact, roundMax,
+  streakBonus, questionSeconds, dateKey,
 } from './game';
 import { seededRng } from './quiz';
 
@@ -91,13 +92,53 @@ describe('mystery clues', () => {
 
 describe('makeGame', () => {
   it('builds a game for every mode', () => {
+    const shapes = new Set(pool.map((e) => e.code));
     for (const mode of MODE_ORDER) {
-      const qs = makeGame(mode, pool, seededRng(3));
+      const qs = makeGame(mode, pool, seededRng(3), { shapes });
       expect(qs.length).toBeGreaterThan(0);
+      if (mode === 'blitz') {
+        for (const q of qs) expect(q.mode).toBe('pinpoint');
+        continue;
+      }
       expect(qs.length).toBeLessThanOrEqual(GAME_MODES[mode].rounds);
-      if (mode !== 'population') expect(new Set(qs.map((q) => q.answer)).size).toBe(qs.length);
+      const subjects = qs.map((q) => q.subject ?? q.answer);
+      expect(new Set(subjects).size).toBe(qs.length);
       for (const q of qs) expect(q.mode).toBe(mode);
     }
+  });
+
+  it('Shape Shifter needs outlines and never shows a flag', () => {
+    expect(makeGame('silhouette', pool, seededRng(2))).toEqual([]);
+    const qs = makeGame('silhouette', pool, seededRng(2), { shapes: new Set(pool.map((e) => e.code)) });
+    for (const q of qs) {
+      expect(q.prompt).toBe('Which country has this shape?');
+      expect(q.flag).toBeUndefined();
+      expect(q.options.map((o) => o.code)).toContain(q.answer);
+    }
+  });
+
+  it('Higher or Lower chains countries and gets each answer right', () => {
+    const qs = makeGame('higherlower', pool, seededRng(4));
+    expect(qs.length).toBeGreaterThan(1);
+    const by = new Map(pool.map((e) => [e.code, e]));
+    qs.forEach((q, i) => {
+      if (i > 0) expect(q.a).toBe(qs[i - 1].b);
+      const more = by.get(q.b)[q.stat] > by.get(q.a)[q.stat];
+      expect(q.answer).toBe(more ? 'higher' : 'lower');
+      expect(q.options.map((o) => o.code)).toEqual(['higher', 'lower']);
+      expect(q.subject).toBe(q.b);
+    });
+  });
+
+  it('the daily trip mixes kinds and is the same for everyone on a day', () => {
+    const shapes = new Set(pool.map((e) => e.code));
+    const a = makeGame('daily', pool, seededRng(1), { shapes, today: '2026-12-14' });
+    const b = makeGame('daily', pool, seededRng(99), { shapes, today: '2026-12-14' });
+    const c = makeGame('daily', pool, seededRng(1), { shapes, today: '2026-12-15' });
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(c);
+    expect(new Set(a.map((q) => q.mode)).size).toBeGreaterThan(3);
+    expect(new Set(a.map((q) => q.subject ?? q.answer)).size).toBe(a.length);
   });
 
   it('mystery rounds carry clues and no options', () => {
@@ -109,6 +150,31 @@ describe('makeGame', () => {
   it('the same seed gives the same game', () => {
     expect(makeGame('flags', pool, seededRng(9))).toEqual(makeGame('flags', pool, seededRng(9)));
     expect(makeGame('nope', pool)).toEqual([]);
+  });
+});
+
+describe('streaks and timing', () => {
+  it('pays a growing bonus from three right in a row, capped at +50%', () => {
+    expect(streakBonus(1000, 2)).toBe(0);
+    expect(streakBonus(1000, 3)).toBe(100);
+    expect(streakBonus(1000, 5)).toBe(300);
+    expect(streakBonus(1000, 30)).toBe(500);
+    expect(streakBonus(0, 9)).toBe(0);
+  });
+
+  it('times daily rounds by their kind', () => {
+    expect(questionSeconds('daily', 'mystery')).toBe(60);
+    expect(questionSeconds('daily', 'flags')).toBe(15);
+    expect(questionSeconds('flags', 'flags')).toBe(15);
+  });
+
+  it('Map Blitz only scores exact finds', () => {
+    expect(globePoints('blitz', { correct: true })).toBe(500);
+    expect(globePoints('blitz', { correct: false, km: 10 })).toBe(0);
+  });
+
+  it('writes the date as YYYY-MM-DD', () => {
+    expect(dateKey(new Date(2026, 11, 4, 9).getTime())).toBe('2026-12-04');
   });
 });
 

@@ -2,55 +2,123 @@
  * The game: five modes, each a run of rounds that score points.
  * Pure functions only (pass an rng so tests can repeat a game).
  */
-import { makeRound, quizPool, shuffle } from './quiz';
+import { makeRound, quizPool, seededRng, shuffle } from './quiz';
 import { formatArea, formatList, formatPopulationWords } from './format';
 
 export const MAX_SCORE = 10_000;
+
+/**
+ * Kinds of question. A game is a run of questions of one kind, except the
+ * daily trip, which mixes them. `seconds` is the time for one question.
+ */
+export const KINDS = {
+  pinpoint: { seconds: 30, onGlobe: true },
+  mystery: { seconds: 60, onGlobe: true },
+  silhouette: { seconds: 20 },
+  flags: { seconds: 15 },
+  capitals: { seconds: 15 },
+  higherlower: { seconds: 10 },
+};
 
 export const GAME_MODES = {
   pinpoint: {
     label: 'Pinpoint',
     icon: '📍',
-    blurb: 'We name a country. You tap it on the globe. The closer, the more points.',
+    color: 'blue',
+    blurb: 'We name a country, you tap it on the globe. Closer taps score more.',
     rounds: 5,
     seconds: 30,
     onGlobe: true,
   },
+  silhouette: {
+    label: 'Shape Shifter',
+    icon: '🧩',
+    color: 'mint',
+    blurb: 'Name the country from its outline alone.',
+    rounds: 8,
+    seconds: 20,
+  },
+  flags: {
+    label: 'Flag Frenzy',
+    icon: '🚩',
+    color: 'red',
+    blurb: 'Name the country from its flag. Fast answers earn a speed bonus.',
+    rounds: 10,
+    seconds: 15,
+  },
+  higherlower: {
+    label: 'Higher or Lower',
+    icon: '📈',
+    color: 'sun',
+    blurb: 'More people or fewer? Bigger or smaller? Keep the chain going.',
+    rounds: 10,
+    seconds: 10,
+  },
+  capitals: {
+    label: 'Capital Rush',
+    icon: '🏛️',
+    color: 'pink',
+    blurb: 'Pick the capital city before the clock runs out.',
+    rounds: 10,
+    seconds: 15,
+  },
   mystery: {
     label: 'Mystery Country',
     icon: '🕵️',
+    color: 'violet',
     blurb: 'Read the clues, then tap the country. Every extra clue costs points.',
     rounds: 5,
     seconds: 60,
     onGlobe: true,
   },
-  flags: {
-    label: 'Flag Frenzy',
-    icon: '🚩',
-    blurb: 'Name the country from its flag. Answer fast for a speed bonus.',
-    rounds: 10,
-    seconds: 15,
+  blitz: {
+    label: 'Map Blitz',
+    icon: '⚡',
+    color: 'orange',
+    blurb: 'One minute. Find as many countries on the globe as you can.',
+    rounds: 20, // points per find = 10,000 / 20; you can find more than 20
+    seconds: 60,
+    onGlobe: true,
+    blitz: true,
   },
-  capitals: {
-    label: 'Capital Rush',
-    icon: '🏛️',
-    blurb: 'Pick the capital city before the clock runs out.',
-    rounds: 10,
-    seconds: 15,
-  },
-  population: {
-    label: 'Bigger Crowd',
-    icon: '👥',
-    blurb: 'Two countries. Which one has more people?',
-    rounds: 10,
-    seconds: 10,
+  daily: {
+    label: 'Daily trip',
+    icon: '🗓️',
+    color: 'blue',
+    blurb: 'Six mixed rounds, the same for everyone today.',
+    rounds: 6,
+    seconds: 0, // each round uses its own kind's time
+    daily: true,
   },
 };
 
-export const MODE_ORDER = ['pinpoint', 'mystery', 'flags', 'capitals', 'population'];
+/** The games on the menu, in order (the daily trip has its own card). */
+export const MODE_ORDER = ['pinpoint', 'silhouette', 'flags', 'higherlower', 'capitals', 'mystery', 'blitz'];
 export const MAX_CLUES = 5;
 
 export const roundMax = (mode) => MAX_SCORE / GAME_MODES[mode].rounds;
+
+/** Seconds for one question in a mode (the daily trip times each kind on its own). */
+export const questionSeconds = (mode, kind) => (GAME_MODES[mode]?.daily ? KINDS[kind]?.seconds ?? 15 : GAME_MODES[mode].seconds);
+
+/** Streak bonus: from 3 right in a row, +10% per extra answer in the streak, up to +50%. */
+export function streakBonus(points, streak) {
+  if (streak < 3 || points <= 0) return 0;
+  return Math.round(points * 0.1 * Math.min(streak - 2, 5));
+}
+
+/** Today's date as YYYY-MM-DD in the player's own time zone. */
+export function dateKey(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** A number from a string, to seed the daily trip. */
+export function hashString(text) {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return h;
+}
 
 const toRad = (d) => (d * Math.PI) / 180;
 
@@ -63,19 +131,24 @@ export function distanceKm(a, b) {
   return Math.round(2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
-/** Points for a tap on the globe: full marks for the right country, then less the further away. */
-export function globePoints(mode, { correct, km, cluesUsed = 1 }) {
+/**
+ * Points for a tap on the globe: full marks for the right country, then less
+ * the further away. Mystery rounds lose 15% per extra clue; Map Blitz only
+ * scores exact finds.
+ */
+export function globePoints(mode, { correct, km, cluesUsed = 1, kind = mode }) {
   const max = roundMax(mode);
+  if (GAME_MODES[mode]?.blitz) return correct ? max : 0;
   let points = correct ? max : km == null ? 0 : Math.round(max * 0.8 * Math.exp(-km / 1500));
-  if (mode === 'mystery') points = Math.round(points * (1 - 0.15 * (Math.min(cluesUsed, MAX_CLUES) - 1)));
+  if (kind === 'mystery') points = Math.round(points * (1 - 0.15 * (Math.min(cluesUsed, MAX_CLUES) - 1)));
   return Math.max(0, points);
 }
 
 /** Points for a multiple-choice answer: half for being right, the rest for speed. */
-export function choicePoints(mode, { correct, msLeft }) {
+export function choicePoints(mode, { correct, msLeft, kind = mode }) {
   if (!correct) return 0;
   const max = roundMax(mode);
-  const limit = GAME_MODES[mode].seconds * 1000;
+  const limit = questionSeconds(mode, kind) * 1000;
   const speed = Math.max(0, Math.min(1, msLeft / limit));
   return Math.round(max / 2 + (max / 2) * speed);
 }
@@ -125,15 +198,108 @@ export function mysteryClues(entry) {
 }
 
 /** The questions for one game. */
-export function makeGame(mode, entries, rng = Math.random) {
+const known = (entries) => entries.filter((e) => e.hasDetails && e.name && e.population >= 250_000);
+
+/** Countries whose outline is worth guessing: a shape we can draw, not too tiny. */
+function silhouettePool(entries, shapes) {
+  return known(entries).filter((e) => shapes?.has?.(e.code) && e.area >= 15_000);
+}
+
+function silhouetteQuestions(entries, shapes, rng, n) {
+  const pool = silhouettePool(entries, shapes);
+  // Flag questions give four names from the same region; swap the flag for the outline.
+  return makeRound('flags', pool, rng, n).map((q) => ({
+    id: q.id.replace('flags', 'silhouette'),
+    mode: 'silhouette',
+    answer: q.answer,
+    prompt: 'Which country has this shape?',
+    options: q.options,
+  }));
+}
+
+const STATS = {
+  population: { label: 'people', more: 'More people', less: 'Fewer people', format: (e) => formatPopulationWords(e.population) },
+  area: { label: 'size', more: 'Bigger', less: 'Smaller', format: (e) => formatArea(e.area) },
+};
+
+/** A chain: country A is shown with its number; is B higher or lower? Then B becomes A. */
+function higherLowerQuestions(entries, rng, n) {
+  const pool = shuffle(known(entries).filter((e) => e.area > 0), rng);
+  const out = [];
+  let a = pool[0];
+  for (const b of pool.slice(1)) {
+    if (out.length >= n || !a) break;
+    const stat = out.length % 3 === 2 ? 'area' : 'population';
+    const va = a[stat];
+    const vb = b[stat];
+    if (!va || !vb || Math.abs(va - vb) / Math.max(va, vb) < 0.05) continue;
+    const s = STATS[stat];
+    out.push({
+      id: `higherlower-${out.length}`,
+      mode: 'higherlower',
+      a: a.code,
+      b: b.code,
+      subject: b.code,
+      stat,
+      answer: vb > va ? 'higher' : 'lower',
+      prompt: stat === 'population' ? `Does ${b.name} have more or fewer people than ${a.name}?` : `Is ${b.name} bigger or smaller than ${a.name}?`,
+      options: [
+        { code: 'higher', label: s.more },
+        { code: 'lower', label: s.less },
+      ],
+    });
+    a = b;
+  }
+  return out;
+}
+
+function mysteryQuestions(entries, rng, n) {
+  const pool = quizPool(entries, 'find').filter((e) => e.region && e.languages?.length && e.capital?.[0] && e.area > 0);
+  return shuffle(pool, rng)
+    .slice(0, n)
+    .map((e, i) => ({ id: `mystery-${i}`, mode: 'mystery', answer: e.code, prompt: 'Which country is this?', clues: mysteryClues(e), options: [] }));
+}
+
+function questionsOf(kind, entries, rng, n, shapes) {
+  switch (kind) {
+    case 'pinpoint':
+      return makeRound('find', entries, rng, n).map((q) => ({ ...q, mode: 'pinpoint' }));
+    case 'mystery':
+      return mysteryQuestions(entries, rng, n);
+    case 'silhouette':
+      return silhouetteQuestions(entries, shapes, rng, n);
+    case 'higherlower':
+      return higherLowerQuestions(entries, rng, n);
+    case 'flags':
+    case 'capitals':
+      return makeRound(kind, entries, rng, n);
+    default:
+      return [];
+  }
+}
+
+const DAILY_KINDS = ['pinpoint', 'flags', 'silhouette', 'capitals', 'higherlower', 'mystery'];
+
+/**
+ * Builds the questions for a game. `shapes` (a Map or Set of country codes
+ * with an outline) is needed for Shape Shifter; `today` (YYYY-MM-DD) seeds
+ * the daily trip so everyone gets the same one.
+ */
+export function makeGame(mode, entries, rng = Math.random, { shapes, today } = {}) {
   const cfg = GAME_MODES[mode];
   if (!cfg) return [];
-  if (mode === 'pinpoint') return makeRound('find', entries, rng, cfg.rounds).map((q) => ({ ...q, mode }));
-  if (mode === 'mystery') {
-    const pool = quizPool(entries, 'find').filter((e) => e.region && e.languages?.length && e.capital?.[0] && e.area > 0);
-    return shuffle(pool, rng)
-      .slice(0, cfg.rounds)
-      .map((e, i) => ({ id: `mystery-${i}`, mode, answer: e.code, prompt: 'Which country is this?', clues: mysteryClues(e), options: [] }));
+  if (cfg.blitz) return questionsOf('pinpoint', entries, rng, 80).map((q, i) => ({ ...q, id: `blitz-${i}` }));
+  if (cfg.daily) {
+    const dayRng = seededRng(hashString(today ?? dateKey(Date.now())));
+    const used = new Set();
+    const out = [];
+    for (const kind of DAILY_KINDS) {
+      const q = questionsOf(kind, entries, dayRng, 6, shapes).find((c) => !used.has(c.subject ?? c.answer));
+      if (!q) continue;
+      used.add(q.subject ?? q.answer);
+      out.push({ ...q, id: `daily-${out.length}` });
+    }
+    return out;
   }
-  return makeRound(mode, entries, rng, cfg.rounds);
+  return questionsOf(mode, entries, rng, cfg.rounds, shapes);
 }
