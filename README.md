@@ -1,0 +1,139 @@
+# Globe Explorer
+
+An interactive 3D globe for exploring the world's countries. Spin it, hover a
+country to see its name, flag and population, click it for full details, or
+search by country or capital.
+
+Built with **React + Vite**, **react-globe.gl** (three.js under the hood) and
+the free **REST Countries** API.
+
+## Features
+
+- Rotating 3D globe with every country drawn as a raised, coloured shape
+- Hover a country: it lifts and glows, with a label (flag, name, population)
+- Click a country: the camera flies there and a details panel opens with flag,
+  capital, population, area, languages, currencies, time zones, neighbours
+  (click one to jump to it) and a Google Maps link
+- Search by name, official name, 3-letter code or capital, with keyboard
+  support (`/` to focus, `↑` `↓` to move, `Enter` to pick, `Esc` to close)
+- Small countries that have no shape on the map (Singapore, Maldives...) can
+  still be searched; they get a pulsing marker
+- Colour countries by **region** or by **population**, with a legend
+- Auto-rotate toggle; spinning pauses while you hover or have a country open
+- Works on phones (the details panel becomes a bottom sheet)
+- Handles problems gracefully: loading spinners, a Retry banner if REST
+  Countries is down (the globe still works), and a fallback message if the
+  browser has no WebGL (search still works)
+- Respects the "reduce motion" setting of your OS
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20.19 or newer.
+
+```bash
+npm install
+npm run dev        # start the dev server, then open the URL it prints
+```
+
+Other commands:
+
+```bash
+npm test           # run all tests once
+npm run test:watch # re-run tests as you edit
+npm run coverage   # tests + coverage report (in ./coverage)
+npm run lint       # check code style and React hook rules
+npm run build      # production build into ./dist
+npm run preview    # serve the production build locally
+```
+
+## How it works
+
+### The big picture
+
+```
+App.jsx
+ ├─ useCountryData()  ── loads two things in parallel:
+ │     ├─ public/data/countries.geojson   (country shapes, bundled with the app)
+ │     └─ REST Countries /all              (name, flag, capital, population...)
+ │    and merges them into one Map: "IND" -> { name, capital, center, ... }
+ │
+ ├─ GlobeView   (lazy-loaded, draws the 3D globe with react-globe.gl)
+ ├─ SearchBar   (searches the same Map)
+ ├─ Controls    (colour mode, legend, auto-rotate)
+ └─ CountryPanel (details; fetches extra fields for one country when opened)
+```
+
+The **3-letter country code** (ISO 3166 alpha-3, e.g. `IND`) is the key that
+joins everything: the GeoJSON shapes carry it as `ISO_A3`, and REST Countries
+calls it `cca3`.
+
+`App` owns the state: which country is **hovered**, which is **selected**, the
+**colour mode** and **auto-rotate**. Child components only receive values and
+report events back (`onSelect`, `onHover`), so data flows one way.
+
+### Folder map
+
+| Path | What it does |
+| --- | --- |
+| `src/App.jsx` | Page layout and shared state; decides what to show while loading or on errors |
+| `src/components/GlobeView.jsx` | Wraps `react-globe.gl`: colours, heights, hover labels, camera moves, rings, auto-rotate |
+| `src/components/SearchBar.jsx` | Accessible search box (combobox) with keyboard support |
+| `src/components/CountryPanel.jsx` | The details panel; loads currencies, time zones, borders on open |
+| `src/components/Controls.jsx` | Colour mode switch, legend, auto-rotate toggle |
+| `src/components/StatusMessage.jsx` | Loader, error card and banner |
+| `src/components/ErrorBoundary.jsx` | Stops a 3D crash from taking down the whole page |
+| `src/api/restCountries.js` | REST Countries client (errors, caching, request cancelling) |
+| `src/api/geoData.js` | Loads the bundled country shapes |
+| `src/hooks/useCountryData.js` | Loads shapes + countries, with separate status and Retry for each |
+| `src/hooks/useCountryDetails.js` | Loads one country's extra details; ignores stale answers |
+| `src/hooks/useWindowSize.js`, `useReducedMotion.js` | Window size for the globe; OS reduced-motion setting |
+| `src/utils/countryCodes.js` | Reads codes, names and centres from GeoJSON (with fixes for France, Norway, Kosovo) |
+| `src/utils/countryIndex.js` | Merges shapes and API data into one lookup table |
+| `src/utils/search.js` | Ranked, accent-insensitive search |
+| `src/utils/colors.js` | Region and population colour scales, legend data |
+| `src/utils/format.js` | Number, area, list and currency formatting |
+| `src/utils/html.js` | Escapes text for the globe's HTML hover labels (prevents HTML injection) |
+| `src/utils/webgl.js` | Checks whether the browser supports WebGL |
+| `public/data/countries.geojson` | Natural Earth 1:110m country shapes (public domain) |
+
+### Things worth knowing
+
+- **REST Countries `/all` needs a `fields` list (max 10 fields).** That's why
+  the app fetches a summary for every country at start-up, then fetches
+  currencies, time zones, borders and the map link only for the country you
+  open (`/alpha/{code}`). Those detail answers are cached.
+- **Natural Earth quirks:** France and Norway have `ISO_A3 = "-99"` (because of
+  overseas territories), so the code falls back to `ADM0_A3`. Kosovo is `KOS`
+  there but `UNK` in REST Countries. See `src/utils/countryCodes.js`.
+- **Lazy loading:** three.js is about 2 MB, so `GlobeView` is loaded with
+  `React.lazy`. The header, search and spinner show first.
+- **Hover labels are HTML strings** (that's how react-globe.gl works), so all
+  text in them is escaped first and only `https` flag images are allowed.
+- **No texture images:** the ocean is a plain dark-blue material, so there is
+  nothing extra to download and nothing that can fail to load.
+
+## Tests
+
+Tests use [Vitest](https://vitest.dev) and
+[Testing Library](https://testing-library.com). jsdom (the fake browser tests
+run in) has no WebGL, so tests replace `react-globe.gl` with a small fake in
+`src/test/FakeGlobe.jsx` that renders each country as a button and records
+camera calls. Network calls are mocked; no test hits the real API.
+
+| File | Covers |
+| --- | --- |
+| `src/utils/utils.test.js` | Codes, merging, formatting, search ranking, colours, HTML escaping |
+| `src/utils/realData.test.js` | The real bundled GeoJSON: 177 shapes, all with valid unique codes and centres |
+| `src/utils/webgl.test.js` | WebGL detection |
+| `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
+| `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
+| `src/App.test.jsx` | Whole-app flows: load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
+every push to `main` and on pull requests.
+
+## Credits
+
+- Country data: [REST Countries](https://restcountries.com)
+- Country shapes: [Natural Earth](https://www.naturalearthdata.com) (public domain), via the react-globe.gl examples
+- Globe: [react-globe.gl](https://github.com/vasturiano/react-globe.gl) by Vasco Asturiano
