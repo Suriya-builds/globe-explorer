@@ -1,53 +1,64 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Flag from './Flag';
+import { useArticle } from '../hooks/useArticle';
 import { useCountryDetails } from '../hooks/useCountryDetails';
+import { rankFacts } from '../utils/facts';
 import { formatArea, formatCurrencies, formatList, formatNumber } from '../utils/format';
 
-/**
- * Side panel (a bottom sheet on phones) with one country's details.
- * The summary comes from the start-up data; currencies, time zones, borders
- * and the map link are fetched when the panel opens.
- */
-export default function CountryPanel({ entry, index, countriesStatus, onClose, onSelect, onRetryCountries, onOpenArticle }) {
-  const closeRef = useRef(null);
-  const details = useCountryDetails(entry?.code, Boolean(entry?.hasDetails));
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  // Esc closes the panel.
+/**
+ * The country sheet (a bottom sheet on phones): flag and key numbers, then
+ * tabs with interesting facts, history and the full encyclopedia sections
+ * (geography, people, government, economy and more), all inside the app.
+ */
+export default function CountryPanel({ entry, index, entries = [], countriesStatus, onClose, onSelect, onRetryCountries }) {
+  const closeRef = useRef(null);
+  const bodyRef = useRef(null);
+  const details = useCountryDetails(entry?.code, Boolean(entry?.hasDetails));
+  const article = useArticle(entry?.hasDetails ? entry.code : null);
+  // The open tab belongs to one country: a new country starts on the overview.
+  const [picked, setPicked] = useState({ code: null, tab: 'overview' });
+  const tab = picked.code === entry?.code ? picked.tab : 'overview';
+  const setTab = (id) => setPicked({ code: entry?.code, tab: id });
+
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Move keyboard focus into the panel when a new country opens.
+  // New country: scroll to the top, focus on the close button.
   useEffect(() => {
+    bodyRef.current?.scrollTo?.(0, 0);
     closeRef.current?.focus({ preventScroll: true });
   }, [entry?.code]);
 
+  const data = article.status === 'ready' ? article.data : null;
+  const facts = useMemo(() => (entry ? [...rankFacts(entry, entries), ...(data?.facts ?? [])] : []), [entry, entries, data]);
+
   if (!entry) return null;
 
-  const borders = details.data?.borders ?? [];
-  const mapUrl = details.data?.maps?.googleMaps;
+  const tabs = [
+    { id: 'overview', title: 'Overview' },
+    ...(facts.length ? [{ id: 'facts', title: 'Did you know?' }] : []),
+    ...(data?.summary?.length ? [{ id: 'history', title: 'History' }] : []),
+    ...(data?.sections ?? []).map((s) => ({ id: slug(s.title), title: s.title, section: s })),
+  ];
+  const current = tabs.find((t) => t.id === tab) ?? tabs[0];
+  const pick = (id) => {
+    setTab(id);
+    bodyRef.current?.scrollTo?.(0, 0);
+  };
 
   return (
     <aside className="panel" aria-labelledby="panel-title" aria-live="polite">
-      <button ref={closeRef} type="button" className="panel__close" onClick={onClose} aria-label="Close country details">
-        ×
-      </button>
-
-      <div className="panel__header">
-        {entry.flag?.svg || entry.flag?.png ? (
-          <img className="panel__flag" src={entry.flag.svg ?? entry.flag.png} alt={entry.flag.alt || `Flag of ${entry.name}`} />
-        ) : entry.flag?.emoji ? (
-          <div className="panel__flag panel__flag--emoji" role="img" aria-label={entry.flag.alt || `Flag of ${entry.name}`}>
-            {entry.flag.emoji}
-          </div>
-        ) : (
-          <div className="panel__flag panel__flag--empty" aria-hidden="true">🏳️</div>
-        )}
-        <div>
+      <div className="panel__hero">
+        <Flag flag={entry.flag} name={entry.name} className="panel__flag" />
+        <div className="panel__heading">
           <h2 id="panel-title" className="panel__title">{entry.name}</h2>
-          {entry.officialName && entry.officialName !== entry.name && (
-            <p className="panel__official">{entry.officialName}</p>
+          {(data?.longName || entry.officialName) && (data?.longName || entry.officialName) !== entry.name && (
+            <p className="panel__official">{entry.officialName || data.longName}</p>
           )}
           <p className="panel__tags">
             {[entry.region, entry.subregion].filter(Boolean).map((t) => (
@@ -55,82 +66,134 @@ export default function CountryPanel({ entry, index, countriesStatus, onClose, o
             ))}
           </p>
         </div>
+        <button ref={closeRef} type="button" className="panel__close" onClick={onClose} aria-label="Close country details">
+          ✕
+        </button>
       </div>
 
-      {onOpenArticle && (
-        <button type="button" className="btn btn--primary panel__article" onClick={onOpenArticle}>
-          📖 Read the full article
-        </button>
-      )}
-
-      {!entry.hasDetails ? (
-        <div className="panel__notice">
-          {countriesStatus === 'error' ? (
-            <>
-              <p>Country details couldn’t load from REST Countries.</p>
-              <button type="button" className="btn" onClick={onRetryCountries}>Try again</button>
-            </>
-          ) : countriesStatus === 'loading' ? (
-            <p>Loading country details…</p>
-          ) : (
-            <p>REST Countries has no details for this territory.</p>
-          )}
+      {entry.hasDetails && tabs.length > 1 && (
+        <div className="tabs" role="tablist" aria-label={`About ${entry.name}`}>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={t.id === current.id}
+              aria-controls="panel-body"
+              className="tab"
+              onClick={() => pick(t.id)}
+            >
+              {t.title}
+            </button>
+          ))}
         </div>
-      ) : (
-        <>
-          <dl className="stats">
-            <Stat label="Capital" value={formatList(entry.capital)} />
-            <Stat label="Population" value={formatNumber(entry.population)} />
-            <Stat label="Area" value={formatArea(entry.area)} />
-            <Stat label="Languages" value={formatList(entry.languages)} wide />
-            <Stat
-              label="Currencies"
-              value={details.status === 'ready' ? formatCurrencies(details.data.currencies) : details.status === 'error' ? '—' : 'Loading…'}
-              wide
-            />
-            {/* The offline demo data has no time zones, so the row is hidden there. */}
-            {!(details.status === 'ready' && !details.data.timezones) && (
-              <Stat
-                label="Time zones"
-                value={details.status === 'ready' ? formatList(details.data.timezones) : details.status === 'error' ? '—' : 'Loading…'}
-                wide
-              />
-            )}
-          </dl>
-
-          {details.status === 'error' && (
-            <div className="panel__notice" role="alert">
-              <p>{details.error?.message ?? 'Extra details failed to load.'}</p>
-              <button type="button" className="btn" onClick={details.retry}>Try again</button>
-            </div>
-          )}
-
-          {details.status === 'ready' && (
-            <section className="panel__section">
-              <h3>Neighbours</h3>
-              {borders.length === 0 ? (
-                <p className="muted">No land borders.</p>
-              ) : (
-                <ul className="chips">
-                  {borders.map((code) => (
-                    <li key={code}>
-                      <button type="button" className="chip" onClick={() => onSelect(code)}>
-                        {index.get(code)?.name ?? code}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {mapUrl && /^https:\/\//.test(mapUrl) && (
-                <a className="panel__link" href={mapUrl} target="_blank" rel="noopener noreferrer">
-                  Open in Google Maps ↗
-                </a>
-              )}
-            </section>
-          )}
-        </>
       )}
+
+      <div className="panel__body" id="panel-body" role="tabpanel" aria-labelledby={`tab-${current.id}`} ref={bodyRef}>
+        {!entry.hasDetails ? (
+          <div className="panel__notice">
+            {countriesStatus === 'error' ? (
+              <>
+                <p>Country details couldn’t load.</p>
+                <button type="button" className="btn-game btn-game--small" onClick={onRetryCountries}>Try again</button>
+              </>
+            ) : countriesStatus === 'loading' ? (
+              <p>Loading country details…</p>
+            ) : (
+              <p>There are no details for this territory yet.</p>
+            )}
+          </div>
+        ) : current.id === 'overview' ? (
+          <Overview entry={entry} index={index} details={details} data={data} onSelect={onSelect} />
+        ) : current.id === 'facts' ? (
+          <ul className="facts">
+            {facts.map((f, i) => (
+              <li key={i} className="fact">
+                <strong>{f.lead}</strong>
+                <span>{f.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : current.id === 'history' ? (
+          <div className="prose">
+            {data.summary.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        ) : (
+          <dl className="info">
+            {current.section.items.map((item) => (
+              <div key={item.label} className="info__row">
+                <dt>{item.label}</dt>
+                <dd>
+                  {item.text.split('\n').map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
     </aside>
+  );
+}
+
+function Overview({ entry, index, details, data, onSelect }) {
+  const borders = details.data?.borders ?? [];
+  const mapUrl = details.data?.maps?.googleMaps;
+  const pending = (fn) => (details.status === 'ready' ? fn(details.data) : details.status === 'error' ? '—' : 'Loading…');
+  const extra = (data?.infobox ?? []).filter((r) => !['Capital', 'Population', 'Area', 'Internet domain'].includes(r.label));
+
+  return (
+    <>
+      <dl className="stats">
+        <Stat label="Capital" value={formatList(entry.capital)} />
+        <Stat label="Population" value={formatNumber(entry.population)} />
+        <Stat label="Area" value={formatArea(entry.area)} />
+        <Stat label="Languages" value={formatList(entry.languages)} wide />
+        <Stat label="Currencies" value={pending((d) => formatCurrencies(d.currencies))} wide />
+        {/* The offline demo data has no time zones, so the row is hidden there. */}
+        {!(details.status === 'ready' && !details.data.timezones) && (
+          <Stat label="Time zones" value={pending((d) => formatList(d.timezones))} wide />
+        )}
+        {extra.map((r) => (
+          <Stat key={r.label} label={r.label} value={r.value} wide />
+        ))}
+      </dl>
+
+      {details.status === 'error' && (
+        <div className="panel__notice" role="alert">
+          <p>{details.error?.message ?? 'Extra details failed to load.'}</p>
+          <button type="button" className="btn-game btn-game--small" onClick={details.retry}>Try again</button>
+        </div>
+      )}
+
+      {details.status === 'ready' && (
+        <section className="panel__section">
+          <h3>Neighbours</h3>
+          {borders.length === 0 ? (
+            <p className="muted">No land borders.</p>
+          ) : (
+            <ul className="chips">
+              {borders.map((code) => (
+                <li key={code}>
+                  <button type="button" className="chip" onClick={() => onSelect(code)}>
+                    {index.get(code)?.name ?? code}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {mapUrl && /^https:\/\//.test(mapUrl) && (
+            <a className="panel__link" href={mapUrl} target="_blank" rel="noopener noreferrer">
+              Open in Google Maps ↗
+            </a>
+          )}
+        </section>
+      )}
+    </>
   );
 }
 

@@ -41,7 +41,10 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Loading the globe/);
     expect(await screen.findByTestId('polygon-India')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /India|France|Kosovo|Somaliland|Pakistan/ })).toHaveLength(5);
-    expect(screen.getByRole('heading', { name: 'Globe Explorer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Globe Explorer home' })).toBeInTheDocument();
+    // starts on the game menu
+    expect(screen.getByRole('heading', { name: /How well do you know/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Game modes' })).getAllByRole('button')).toHaveLength(5);
     // fills the window
     expect(screen.getByTestId('globe')).toHaveAttribute('data-width', String(window.innerWidth));
     // auto-rotation on, initial camera set
@@ -112,6 +115,7 @@ describe('App', () => {
     render(<App />);
     const india = await screen.findByTestId('polygon-India');
     const before = india.getAttribute('data-color');
+    await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
     await user.click(screen.getByRole('radio', { name: 'Population' }));
     expect(india.getAttribute('data-color')).not.toBe(before);
   });
@@ -122,6 +126,7 @@ describe('App', () => {
     render(<App />);
     await screen.findByTestId('polygon-India');
     await waitFor(() => expect(globeCalls.controls.autoRotate).toBe(true));
+    await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
     await user.click(screen.getByRole('checkbox', { name: 'Auto-rotate' }));
     expect(globeCalls.controls.autoRotate).toBe(false);
   });
@@ -167,6 +172,11 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: /3D isn’t available/ })).toBeInTheDocument();
     expect(screen.queryByTestId('globe')).not.toBeInTheDocument();
+    // the map games are switched off; the quiz games still work
+    const modes = within(screen.getByRole('list', { name: 'Game modes' }));
+    await waitFor(() => expect(modes.getByRole('button', { name: /Flag Frenzy/ })).toBeEnabled());
+    expect(modes.getByRole('button', { name: /Pinpoint/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
     expect(screen.getByRole('checkbox', { name: 'Auto-rotate' })).toBeDisabled();
     const input = screen.getByRole('combobox');
     await waitFor(() => expect(input).toBeEnabled());

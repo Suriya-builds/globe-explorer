@@ -2,45 +2,59 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import SearchBar from './components/SearchBar';
 import CountryPanel from './components/CountryPanel';
 import Controls from './components/Controls';
-import CountryArticle from './components/CountryArticle';
-import QuizPanel from './components/QuizPanel';
+import MainMenu from './components/MainMenu';
+import GameScreen from './components/GameScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Banner, ErrorCard, Loader } from './components/StatusMessage';
 import { useCountryData } from './hooks/useCountryData';
 import { useWindowSize } from './hooks/useWindowSize';
 import { useReducedMotion } from './hooks/useReducedMotion';
-import { useQuiz } from './hooks/useQuiz';
+import { useGame } from './hooks/useGame';
 import { isWebGLAvailable } from './utils/webgl';
 
 // three.js is large, so the globe is loaded in its own chunk after the page shows.
 const GlobeView = lazy(() => import('./components/GlobeView'));
 
-export default function App() {
+const NO_OPTIONS = {};
+
+/**
+ * Screens: the menu (pick a game), a game, or free exploring. The globe stays
+ * behind all of them. Tapping a country from the menu starts exploring.
+ */
+export default function App({ gameOptions = NO_OPTIONS }) {
   const { features, index, shapes, countries, retryShapes, retryCountries } = useCountryData();
   const { width, height } = useWindowSize();
   const reducedMotion = useReducedMotion();
   const [webglOk] = useState(isWebGLAvailable);
 
+  const [screen, setScreen] = useState('menu');
   const [colorMode, setColorMode] = useState('satellite');
   const [autoRotate, setAutoRotate] = useState(true);
   const [hoveredCode, setHoveredCode] = useState(null);
   const [selectedCode, setSelectedCode] = useState(null);
-  const [articleOpen, setArticleOpen] = useState(false);
 
   const entries = useMemo(() => [...index.values()], [index]);
-  const quiz = useQuiz(entries);
+  const game = useGame(entries, index, gameOptions);
+  const inGame = screen === 'game' && game.phase !== 'idle';
+  const ready = entries.some((e) => e.hasDetails) && shapes.status === 'ready';
 
-  // While a quiz answer is showing, the globe flies to the right answer and colours it.
-  const quizQuestion = quiz.open && !quiz.finished ? quiz.question : null;
-  const quizReveal = quizQuestion && quiz.picked ? quizQuestion.answer : null;
+  // After a round, show the answer on the globe: green for right, red for the guess, an arc between.
+  const result = inGame ? game.result : null;
   const marks = useMemo(() => {
-    if (!quizReveal) return null;
-    return quiz.picked === quizReveal ? { [quizReveal]: 'right' } : { [quiz.picked]: 'wrong', [quizReveal]: 'right' };
-  }, [quizReveal, quiz.picked]);
+    if (!result) return null;
+    if (result.correct || !result.guess) return { [result.answer]: 'right' };
+    return { [result.guess]: 'wrong', [result.answer]: 'right' };
+  }, [result]);
+  const arc = useMemo(() => {
+    if (!result?.guess || result.correct || !game.cfg?.onGlobe) return null;
+    const from = index.get(result.guess)?.center;
+    const to = index.get(result.answer)?.center;
+    return from && to ? { from, to } : null;
+  }, [result, game.cfg, index]);
 
-  const focusCode = quiz.open ? quizReveal : selectedCode;
+  const focusCode = inGame ? (result ? result.answer : null) : screen === 'explore' ? selectedCode : null;
   const focusEntry = focusCode ? index.get(focusCode) : null;
-  const selected = selectedCode ? index.get(selectedCode) : null;
+  const selected = screen === 'explore' && selectedCode ? index.get(selectedCode) : null;
 
   // Camera target. Memoised so the globe only flies when the target changes.
   const focus = useMemo(
@@ -49,31 +63,40 @@ export default function App() {
     [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng],
   );
 
-  const select = useCallback((code) => setSelectedCode(code), []);
-  const close = useCallback(() => {
-    setSelectedCode(null);
-    setArticleOpen(false);
+  const explore = useCallback((code = null) => {
+    setScreen('explore');
+    setSelectedCode(code);
   }, []);
-  const openArticle = useCallback(() => setArticleOpen(true), []);
-  const closeArticle = useCallback(() => setArticleOpen(false), []);
-
-  const openQuiz = () => {
+  const close = useCallback(() => setSelectedCode(null), []);
+  const toMenu = () => {
+    game.quit();
     setSelectedCode(null);
-    setArticleOpen(false);
-    quiz.show();
+    setScreen('menu');
+  };
+  const play = (mode) => {
+    setSelectedCode(null);
+    setScreen('game');
+    game.start(mode);
+  };
+  const learn = (code) => {
+    game.quit();
+    explore(code);
   };
 
-  // Clicks on the globe answer "find it" questions while the quiz is open.
   const onGlobeSelect = useCallback(
     (code) => {
-      if (!quiz.open) setSelectedCode(code);
-      else if (quiz.awaitingGlobe) quiz.answer(code);
+      if (screen === 'game') {
+        if (game.awaitingGlobe) game.answer(code);
+      } else explore(code);
     },
-    [quiz],
+    [screen, game, explore],
   );
 
-  // Pause spinning while the user is looking at something.
-  const spinning = autoRotate && !selectedCode && !hoveredCode && !quiz.open;
+  // Back to the menu when a game is quit from its own screen.
+  const gameGone = screen === 'game' && game.phase === 'idle';
+
+  // Spin while nothing needs the user's eye on one spot.
+  const spinning = autoRotate && !selectedCode && !hoveredCode && !inGame;
 
   let globeArea;
   if (!webglOk) {
@@ -94,10 +117,11 @@ export default function App() {
           <GlobeView
             features={features}
             index={index}
-            colorMode={colorMode}
-            hoveredCode={hoveredCode}
-            selectedCode={quiz.open ? null : selectedCode}
+            colorMode={inGame ? 'satellite' : colorMode}
+            hoveredCode={inGame && !game.awaitingGlobe ? null : hoveredCode}
+            selectedCode={screen === 'explore' ? selectedCode : null}
             marks={marks}
+            arc={arc}
             onHover={setHoveredCode}
             onSelect={onGlobeSelect}
             focus={focus}
@@ -111,77 +135,72 @@ export default function App() {
     );
   }
 
+  const showMenu = screen === 'menu' || gameGone;
+
   return (
-    <div className={`app${hoveredCode ? ' is-hovering' : ''}`}>
+    <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`}>
       <main className="globe-layer" aria-label="Interactive 3D globe">
         {globeArea}
       </main>
+      <div className="vignette" aria-hidden="true" />
 
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand__logo" aria-hidden="true" />
-          <div>
-            <h1 className="brand__title">Globe Explorer</h1>
-            <p className="brand__subtitle">Spin the Earth, open any country, take a quiz</p>
-          </div>
-        </div>
-        <div className="topbar__actions">
-          <SearchBar entries={entries} onSelect={select} disabled={entries.length === 0 || quiz.open} />
-          <button
-            type="button"
-            className={`quiz-btn${quiz.open ? ' is-on' : ''}`}
-            onClick={quiz.open ? quiz.close : openQuiz}
-            disabled={entries.length === 0}
-            aria-pressed={quiz.open}
-          >
-            {quiz.open ? 'End quiz' : 'Quiz'}
+      {!inGame && (
+        <header className="topbar">
+          <button type="button" className="brand" onClick={toMenu} aria-label="Globe Explorer home">
+            <span className="brand__logo" aria-hidden="true" />
+            <h1 className="brand__title">
+              Globe<span>Explorer</span>
+            </h1>
           </button>
-        </div>
-      </header>
+          <div className="topbar__actions">
+            <SearchBar entries={entries} onSelect={explore} disabled={entries.length === 0} />
+            {screen === 'explore' && (
+              <button type="button" className="btn-game btn-game--go btn-game--small" onClick={toMenu}>
+                Play
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
       {countries.status === 'error' && (
         <Banner onRetry={retryCountries}>Country details couldn’t load. The globe still works.</Banner>
       )}
 
-      <Controls
-        colorMode={colorMode}
-        onColorModeChange={setColorMode}
-        autoRotate={autoRotate}
-        onAutoRotateChange={setAutoRotate}
-        rotateDisabled={reducedMotion || !webglOk}
-      />
+      {showMenu && <MainMenu best={game.best} ready={ready} globeOk={webglOk} onPlay={play} onExplore={() => explore()} />}
 
-      {quiz.open && <QuizPanel quiz={quiz} index={index} />}
+      {inGame && <GameScreen game={game} index={index} entries={entries} onLearn={learn} now={gameOptions.now} />}
 
-      {selected && !quiz.open && !articleOpen && (
+      {screen === 'explore' && (
+        <Controls
+          colorMode={colorMode}
+          onColorModeChange={setColorMode}
+          autoRotate={autoRotate}
+          onAutoRotateChange={setAutoRotate}
+          rotateDisabled={reducedMotion || !webglOk}
+        />
+      )}
+
+      {selected && (
         <CountryPanel
           entry={selected}
           index={index}
+          entries={entries}
           countriesStatus={countries.status}
           onClose={close}
-          onSelect={select}
+          onSelect={explore}
           onRetryCountries={retryCountries}
-          onOpenArticle={openArticle}
         />
       )}
 
-      {selected && articleOpen && !quiz.open && (
-        <CountryArticle
-          entry={selected}
-          index={index}
-          entries={entries}
-          onClose={closeArticle}
-          onSelect={select}
-          reducedMotion={reducedMotion}
-        />
+      {!inGame && (
+        <footer className="credits">
+          Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
+          Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
+          Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
+          Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>
+        </footer>
       )}
-
-      <footer className="credits">
-        Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
-        Articles: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
-        Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
-        Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>
-      </footer>
     </div>
   );
 }

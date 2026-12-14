@@ -37,6 +37,7 @@ export default function FakeGlobe({ ref, ...props }) {
         </button>
       ))}
       <span data-testid="rings">{JSON.stringify(props.ringsData)}</span>
+      <span data-testid="arcs">{JSON.stringify(props.arcsData)}</span>
     </div>
   );
 }

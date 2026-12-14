@@ -48,8 +48,11 @@ export function rankFacts(entry, entries) {
     const density = entry.population / entry.area;
     const rank = dense.findIndex((e) => e.code === entry.code) + 1;
     let extra = '';
-    if (rank > 0 && rank <= 10) extra = ` That makes it one of the 10 most crowded places on Earth.`;
-    if (rank > 0 && rank > dense.length - 10) extra = ` That makes it one of the 10 emptiest places on Earth.`;
+    // "Top 10 on Earth" only means something when (nearly) every country is in the list.
+    if (rank > 0 && dense.length >= 100) {
+      if (rank <= 10) extra = ` That makes it one of the 10 most crowded places on Earth.`;
+      else if (rank > dense.length - 10) extra = ` That makes it one of the 10 emptiest places on Earth.`;
+    }
     const per = density >= 10 ? formatNumber(Math.round(density)) : density.toFixed(1);
     facts.push({ lead: 'Crowding', text: `About ${per} people live in each square kilometre.${extra}` });
   }

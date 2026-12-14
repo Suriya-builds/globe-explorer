@@ -25,6 +25,7 @@ export default function GlobeView({
   hoveredCode,
   selectedCode,
   marks,
+  arc,
   onHover,
   onSelect,
   focus,
@@ -105,6 +106,12 @@ export default function GlobeView({
   // A pulsing ring marks the selected country (also works for tiny countries with no shape).
   const rings = useMemo(() => (focus ? [{ lat: focus.lat, lng: focus.lng }] : []), [focus]);
 
+  // A dashed arc from the guess to the right answer after a globe round.
+  const arcs = useMemo(
+    () => (arc ? [{ startLat: arc.from.lat, startLng: arc.from.lng, endLat: arc.to.lat, endLng: arc.to.lng }] : []),
+    [arc],
+  );
+
   const markColor = (code) => {
     const mark = code && marks?.[code];
     if (mark === 'right') return withAlpha(QUIZ_RIGHT_COLOR, 0.75);
@@ -160,10 +167,17 @@ export default function GlobeView({
         if (code) onSelect(code);
       }}
       ringsData={rings}
-      ringColor={() => (t) => `rgba(244, 114, 182, ${1 - t})`}
+      ringColor={() => (t) => `rgba(255, 210, 63, ${1 - t})`}
       ringMaxRadius={4}
       ringPropagationSpeed={reducedMotion ? 0 : 2.5}
       ringRepeatPeriod={900}
+      arcsData={arcs}
+      arcColor={() => ['rgba(255, 93, 115, 0.95)', 'rgba(126, 242, 154, 0.95)']}
+      arcStroke={0.6}
+      arcAltitudeAutoScale={0.4}
+      arcDashLength={0.35}
+      arcDashGap={0.08}
+      arcDashAnimateTime={reducedMotion ? 0 : 1600}
     />
   );
 }

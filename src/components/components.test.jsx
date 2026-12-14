@@ -167,7 +167,7 @@ describe('CountryPanel', () => {
     const spy = vi.spyOn(api, 'fetchCountryDetails');
     renderPanel('SOL');
     expect(screen.getByRole('heading', { name: 'Somaliland' })).toBeInTheDocument();
-    expect(screen.getByText(/has no details for this territory/)).toBeInTheDocument();
+    expect(screen.getByText(/no details for this territory/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
   });
 

@@ -1,24 +1,29 @@
 # Globe Explorer
 
-An interactive 3D globe for exploring the world's countries. Spin a realistic
-Earth, hover a country to see its name, flag and population, click it for
-details and a full encyclopedia article, search by country or capital, or play
-a geography quiz.
+A geography game on a realistic 3D Earth. Find countries on the globe, guess
+mystery countries from clues, race the clock on flags, capitals and
+populations, then explore any country in depth.
 
 Built with **React + Vite**, **react-globe.gl** (three.js under the hood) and
 the free **REST Countries** API.
 
 ## Features
 
+- Five games, each scored out of 10,000 points, with a timer, round results,
+  a final grade (S, A, B, C, D) and a remembered best score per game:
+  - **Pinpoint**: a country is named, tap it on the globe. Full points for the
+    right country, fewer the further away you tap. An arc shows how far off
+    you were
+  - **Mystery Country**: read clues (population, languages, region, capital
+    hint) and tap your guess. Each extra clue costs 15%
+  - **Flag Frenzy**, **Capital Rush** and **Bigger Crowd**: quick-fire
+    multiple choice, faster answers score more. Number keys `1` to `4` answer
+- Every round ends with a fact about the country and a button to learn more
 - Realistic Earth: NASA Blue Marble satellite imagery, relief bumps, shiny
   oceans, drifting clouds, a blue atmosphere and a starry sky
-- Every country has a full Wikipedia-style article (📖 Read the full article):
-  infobox, history, a "Did you know?" box of interesting facts, and sections on
-  geography, people, government, economy, energy, transport and space. Built
-  from The World Factbook (242 articles, bundled with the app)
-- Quiz with four games of 10 questions: name the flag, pick the capital, find
-  the country on the globe (tap it; right answers glow green, wrong ones red)
-  and which of two countries has more people. Best scores are remembered
+- Rich country sheet inside the app: key numbers, "Did you know?" facts,
+  history, and tabs for geography, people, government, economy, energy,
+  transport and more, built from The World Factbook (242 countries, bundled)
 - Hover a country: it lifts and glows, with a label (flag, name, population)
 - Click a country: the camera flies there and a details panel opens with flag,
   capital, population, area, languages, currencies, time zones, neighbours
@@ -163,9 +168,10 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/utils/webgl.test.js` | WebGL detection |
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
-| `src/utils/features.test.js` | Quiz rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
-| `src/features.test.jsx` | Realistic globe, article page (infobox, contents, facts, neighbours, Esc), all quiz modes |
-| `src/App.test.jsx` | Whole-app flows: load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
+| `src/utils/game.test.js` | Scoring, distance, grades, mystery clues that never give the answer away, game building |
+| `src/utils/features.test.js` | Question rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
+| `src/features.test.jsx` | Realistic globe, country sheet tabs, every game mode (taps, arcs, clues, keys, timer, summary, quit) |
+| `src/App.test.jsx` | Whole-app flows: menu, load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
 every push to `main` and on pull requests.

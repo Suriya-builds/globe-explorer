@@ -6,6 +6,7 @@ import { globeCalls, resetGlobeCalls } from './test/FakeGlobe';
 import { clearDetailsCache } from './api/restCountries';
 import { clearArticleCache } from './api/encyclopedia';
 import * as webgl from './utils/webgl';
+import { seededRng } from './utils/quiz';
 
 vi.mock('react-globe.gl', async () => import('./test/FakeGlobe.jsx'));
 const { default: App } = await import('./App');
@@ -41,6 +42,7 @@ describe('globe looks', () => {
     expect(props.backgroundImageUrl).toMatch(/textures\/night-sky\.jpg$/);
     expect(props.showGraticules).toBe(false);
     expect(india).toHaveAttribute('data-color', 'rgba(0, 0, 0, 0)');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Explore the globe' }));
     expect(screen.getByRole('radio', { name: 'Satellite' })).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -49,158 +51,172 @@ describe('globe looks', () => {
     mockNetwork();
     render(<App />);
     const india = await screen.findByTestId('polygon-India');
+    await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
     await user.click(screen.getByRole('radio', { name: 'Region' }));
     expect(india).toHaveAttribute('data-color', 'rgba(34, 197, 94, 0.6)');
     expect(screen.getByRole('list', { name: 'Region legend' })).toBeInTheDocument();
   });
 });
 
-describe('country article', () => {
-  it('opens a Wikipedia-style page with infobox, contents, facts and sections', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await user.click(await screen.findByTestId('polygon-India'));
-    await user.click(screen.getByRole('button', { name: /read the full article/i }));
 
-    const page = screen.getByRole('dialog', { name: 'India' });
-    // lead sentence from the summary data
-    expect(within(page).getByText(/officially the Republic of India, is a country in Southern Asia with about 1\.4 billion people/)).toBeInTheDocument();
-    // infobox
-    const infobox = await within(page).findByRole('complementary', { name: 'India at a glance' });
-    expect(within(infobox).getByRole('row', { name: /Government Federal parliamentary republic/ })).toBeInTheDocument();
-    expect(await within(infobox).findByRole('row', { name: /Currency Indian rupee/ })).toBeInTheDocument();
-    // contents and sections
-    const toc = within(page).getByRole('navigation', { name: 'Contents' });
-    expect(within(toc).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'History', 'Did you know?', 'Geography', 'Economy', 'Neighbours',
-    ]);
-    expect(within(page).getByText('The Indus Valley civilization flourished here.')).toBeInTheDocument();
-    expect(within(page).getByText('Temperate in north')).toBeInTheDocument();
-    // facts: one from the article, some worked out from the data
-    expect(within(page).getByText('Kanchenjunga 8,586 m')).toBeInTheDocument();
-    expect(within(page).getByText(/India has more people than any other country/)).toBeInTheDocument();
-    // sources and Wikipedia link
-    expect(within(page).getByRole('link', { name: /Read about India on Wikipedia/ })).toHaveAttribute(
-      'href',
-      'https://en.wikipedia.org/wiki/India',
+/** Opens the app with a fixed shuffle so games are the same every run. */
+async function openApp(options = {}) {
+  const user = userEvent.setup();
+  mockNetwork();
+  render(<App gameOptions={{ rng: seededRng(7), ...options }} />);
+  await screen.findByTestId('polygon-India');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled());
+  return user;
+}
+const modeButton = (name) => within(screen.getByRole('list', { name: 'Game modes' })).getByRole('button', { name });
+const targetOf = () => screen.getByRole('region', { name: 'Question' }).querySelector('.qcard__target').textContent;
+
+describe('country details', () => {
+  it('shows key numbers, then tabs with facts, history and every section, all in the app', async () => {
+    const user = await openApp();
+    await user.click(screen.getByTestId('polygon-India'));
+    const panel = screen.getByRole('complementary');
+    expect(within(panel).getByRole('heading', { name: 'India' })).toBeInTheDocument();
+    expect(within(panel).getByText('Republic of India')).toBeInTheDocument();
+    const tabs = within(panel).getByRole('tablist', { name: 'About India' });
+    await waitFor(() =>
+      expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Did you know?', 'History', 'Geography', 'Economy']),
     );
+    // overview has the extra infobox rows
+    expect(within(panel).getByText('Federal parliamentary republic')).toBeInTheDocument();
+    expect(await within(panel).findByText('Indian rupee (₹)')).toBeInTheDocument();
+    // facts: from the article and worked out from the data
+    await user.click(within(tabs).getByRole('tab', { name: 'Did you know?' }));
+    expect(within(panel).getByText('Kanchenjunga 8,586 m')).toBeInTheDocument();
+    expect(within(panel).getByRole('tab', { name: 'Did you know?' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(within(tabs).getByRole('tab', { name: 'History' }));
+    expect(within(panel).getByText('The Indus Valley civilization flourished here.')).toBeInTheDocument();
+    await user.click(within(tabs).getByRole('tab', { name: 'Geography' }));
+    expect(within(panel).getByText('Temperate in north')).toBeInTheDocument();
+    // no links out to Wikipedia
+    expect(within(panel).queryByRole('link', { name: /wikipedia/i })).not.toBeInTheDocument();
+    expect(document.body.innerHTML).not.toMatch(/wikipedia/i);
   });
 
-  it('neighbour links open that country, and Back returns to the globe', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await user.click(await screen.findByTestId('polygon-India'));
-    await user.click(screen.getByRole('button', { name: /read the full article/i }));
-    const page = screen.getByRole('dialog', { name: 'India' });
-    await user.click(await within(page).findByRole('button', { name: 'Pakistan' }));
-    const pak = await screen.findByRole('dialog', { name: 'Pakistan' });
-    // Pakistan has no article file: a friendly message, the rest still shows
-    expect(await within(pak).findByText(/no encyclopedia article for this place yet/)).toBeInTheDocument();
-    expect(within(pak).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
-    await user.click(within(pak).getByRole('button', { name: '← Back to globe' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  it('a new country opens on its overview, and neighbours move between countries', async () => {
+    const user = await openApp();
+    await user.click(screen.getByTestId('polygon-India'));
+    const panel = screen.getByRole('complementary');
+    await user.click(await within(panel).findByRole('tab', { name: 'History' }));
+    await user.click(within(panel).getByRole('tab', { name: 'Overview' }));
+    await user.click(await within(panel).findByRole('button', { name: 'Pakistan' }));
     expect(screen.getByRole('heading', { name: 'Pakistan' })).toBeInTheDocument();
-  });
-
-  it('Escape closes the article but keeps the country open', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await user.click(await screen.findByTestId('polygon-India'));
-    await user.click(screen.getByRole('button', { name: /read the full article/i }));
-    await screen.findByRole('dialog', { name: 'India' });
+    expect(await screen.findByText('Pakistani rupee (₨)')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('complementary')).toHaveTextContent('India');
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 });
 
-describe('quiz', () => {
-  it('runs a flags round: answer, feedback, next, final score', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await screen.findByTestId('polygon-India');
-    await user.click(screen.getByRole('button', { name: 'Quiz' }));
-    const quiz = screen.getByRole('region', { name: 'Quiz' });
-    await user.click(within(quiz).getByRole('button', { name: /Flags/ }));
-    expect(within(quiz).getByText('Question 1 of 6')).toBeInTheDocument();
-
-    for (let i = 0; i < 6; i++) {
-      const options = within(quiz).getByRole('list', { name: 'Which country has this flag?' });
-      const flagName = within(quiz).getAllByRole('img')[0].getAttribute('alt'); // "Flag of in" etc. from fixtures
-      expect(flagName).toMatch(/^Flag of/);
-      await user.click(within(options).getAllByRole('button')[0]);
-      expect(within(quiz).getByRole('status')).toHaveTextContent(/Correct!|Not quite/);
-      // all options lock after answering
-      expect(within(options).getAllByRole('button').every((b) => b.disabled)).toBe(true);
-      await user.click(within(quiz).getByRole('button', { name: i === 5 ? 'See score' : 'Next question' }));
-    }
-    expect(within(quiz).getByText(/^\d\/6$/)).toBeInTheDocument();
-    await user.click(within(quiz).getByRole('button', { name: 'Other quizzes' }));
-    expect(within(quiz).getByText(/Pick a quiz/)).toBeInTheDocument();
+describe('game', () => {
+  it('the menu lists five game modes and Play starts Pinpoint', async () => {
+    const user = await openApp();
+    const modes = within(screen.getByRole('list', { name: 'Game modes' })).getAllByRole('button');
+    expect(modes.map((b) => b.querySelector('.mode__name').textContent)).toEqual([
+      'Pinpoint', 'Mystery Country', 'Flag Frenzy', 'Capital Rush', 'Bigger Crowd',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    const hud = screen.getByRole('group', { name: 'Game status' });
+    expect(hud).toHaveTextContent(/Pinpoint/);
+    expect(hud).toHaveTextContent(/Round 1\//);
+    expect(within(hud).getByLabelText('30 seconds left')).toBeInTheDocument();
+    expect(screen.getByText('Tap it on the globe')).toBeInTheDocument();
+    // the menu and top bar hide during a game
+    expect(screen.queryByRole('list', { name: 'Game modes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('"Find it" mode takes the answer from a tap on the globe and colours it', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await screen.findByTestId('polygon-India');
-    await user.click(screen.getByRole('button', { name: 'Quiz' }));
-    const quiz = screen.getByRole('region', { name: 'Quiz' });
-    await user.click(within(quiz).getByRole('button', { name: /Find it/ }));
-    const prompt = within(quiz).getByText(/^Find .+ on the globe$/).textContent;
-    const target = prompt.replace(/^Find | on the globe$/g, '');
+  it('Pinpoint: a right tap scores full points and turns the country green', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    const target = targetOf();
     await user.click(screen.getByTestId(`polygon-${target}`));
-    expect(within(quiz).getByRole('status')).toHaveTextContent('Correct!');
+    const result = screen.getByRole('status', { name: '' });
+    expect(result).toHaveTextContent('Perfect!');
+    expect(result).toHaveTextContent(/\+2,000/);
     expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(34, 197, 94, 0.75)');
-    // the country panel does not open during a quiz
-    expect(screen.queryByRole('button', { name: /read the full article/i })).not.toBeInTheDocument();
-    // tapping again does nothing until the next question
+    expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent('2,000');
+    // tapping again does nothing until the next round
     await user.click(screen.getByTestId('polygon-Pakistan'));
-    expect(within(quiz).getByRole('status')).toHaveTextContent('Correct!');
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Perfect!');
+    // the country sheet does not open during a game
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
-  it('a wrong tap is marked red and the right country green', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await screen.findByTestId('polygon-India');
-    await user.click(screen.getByRole('button', { name: 'Quiz' }));
-    const quiz = screen.getByRole('region', { name: 'Quiz' });
-    await user.click(within(quiz).getByRole('button', { name: /Find it/ }));
-    const target = within(quiz).getByText(/^Find .+ on the globe$/).textContent.replace(/^Find | on the globe$/g, '');
+  it('Pinpoint: a wrong tap shows the distance, an arc and partial points', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    const target = targetOf();
     const wrong = ['India', 'Pakistan', 'France', 'Kosovo'].find((n) => n !== target);
     await user.click(screen.getByTestId(`polygon-${wrong}`));
-    expect(within(quiz).getByRole('status')).toHaveTextContent(`You tapped ${wrong}`);
+    const result = screen.getByRole('status', { name: '' });
+    expect(result).toHaveTextContent(new RegExp(`You tapped ${wrong}, [\\d,]+ km from ${target}`));
     expect(screen.getByTestId(`polygon-${wrong}`)).toHaveAttribute('data-color', 'rgba(239, 68, 68, 0.75)');
     expect(screen.getByTestId(`polygon-${target}`)).toHaveAttribute('data-color', 'rgba(34, 197, 94, 0.75)');
-    // and the camera flies to the right answer
-    await waitFor(() => expect(globeCalls.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: 1.7 }), expect.any(Number)));
+    expect(JSON.parse(screen.getByTestId('arcs').textContent)).toHaveLength(1);
+    // the camera flies to the right answer
+    await waitFor(() => expect(globeCalls.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: expect.any(Number) }), expect.any(Number)));
+    // Enter moves on
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent(/Round 2\//);
   });
 
-  it('remembers the best score and End quiz goes back to exploring', async () => {
-    const user = userEvent.setup();
-    mockNetwork();
-    render(<App />);
-    await screen.findByTestId('polygon-India');
-    await user.click(screen.getByRole('button', { name: 'Quiz' }));
-    const quiz = screen.getByRole('region', { name: 'Quiz' });
-    await user.click(within(quiz).getByRole('button', { name: /Bigger crowd/ }));
-    let questions = 0;
-    while (!within(quiz).queryByRole('button', { name: 'Play again' }) && questions < 12) {
-      const answers = within(quiz).getByRole('list', { name: 'Which country has more people?' });
-      await user.click(within(answers).getAllByRole('button')[0]);
-      await user.click(within(quiz).getByRole('button', { name: /Next question|See score/ }));
-      questions++;
+  it('Mystery Country gives clues one at a time', async () => {
+    const user = await openApp();
+    await user.click(modeButton(/Mystery Country/));
+    const clues = screen.getByRole('list', { name: 'Clues' });
+    expect(within(clues).getAllByRole('listitem')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: /Another clue/ }));
+    expect(within(clues).getAllByRole('listitem')).toHaveLength(2);
+    // clues never give the name away
+    expect(clues.textContent).not.toMatch(/India|Pakistan|France|Kosovo/);
+  });
+
+  it('Flag Frenzy: answer with taps or number keys, then see the final score', async () => {
+    const user = await openApp();
+    await user.click(modeButton(/Flag Frenzy/));
+    const total = Number(screen.getByText(/^Round 1\//).textContent.match(/\/(\d+)$/)[1]);
+    for (let i = 0; i < total; i++) {
+      const answers = screen.getByRole('list', { name: 'Which country has this flag?' });
+      // the flag's description never names the country
+      expect(screen.getByRole('img', { name: 'The mystery flag' })).toBeInTheDocument();
+      if (i % 2) await user.keyboard('1');
+      else await user.click(within(answers).getAllByRole('button')[0]);
+      expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/Perfect!|Correct!|Not quite/);
+      await user.click(screen.getByRole('button', { name: i === total - 1 ? 'See results' : 'Next round' }));
     }
-    const best = JSON.parse(localStorage.getItem('globe-explorer:quiz-best'));
-    expect(typeof best.population).toBe('number');
-    await user.click(screen.getByRole('button', { name: 'End quiz' }));
-    expect(screen.queryByRole('region', { name: 'Quiz' })).not.toBeInTheDocument();
-    await user.click(screen.getByTestId('polygon-India'));
-    expect(screen.getByRole('complementary')).toHaveTextContent('India');
+    const summary = screen.getByRole('region', { name: /\/ 10,000/ });
+    expect(summary).toHaveTextContent(/\/ 10,000/);
+    expect(within(summary).getAllByRole('listitem')).toHaveLength(total);
+    const best = JSON.parse(localStorage.getItem('globe-explorer:best'));
+    expect(typeof best.flags).toBe('number');
+    await user.click(within(summary).getByRole('button', { name: 'Play again' }));
+    expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent(/Round 1\//);
+  });
+
+  it('runs out of time and scores nothing for that round', async () => {
+    let t = 1_000_000;
+    const user = await openApp({ now: () => t });
+    await user.click(modeButton(/Capital Rush/));
+    t += 60_000;
+    expect(await screen.findByText('Time’s up!')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('+0');
+  });
+
+  it('“About” opens the country sheet, and Quit goes back to the menu', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    const target = targetOf();
+    await user.click(screen.getByTestId(`polygon-${target}`));
+    await user.click(screen.getByRole('button', { name: `About ${target}` }));
+    expect(within(screen.getByRole('complementary')).getByRole('heading', { name: target })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    await user.click(screen.getByRole('button', { name: 'Quit game' }));
+    expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
   });
 });
