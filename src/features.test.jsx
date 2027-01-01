@@ -37,8 +37,9 @@ describe('globe looks', () => {
     render(<App />);
     const india = await screen.findByTestId('polygon-India');
     const props = globeCalls.lastProps;
-    expect(props.globeImageUrl).toMatch(/textures\/earth-day\.jpg$/);
-    expect(props.bumpImageUrl).toMatch(/textures\/earth-bump\.jpg$/);
+    expect(props.globeMaterial.map.name).toMatch(/textures\/earth-day\.jpg$/);
+    expect(props.globeMaterial.bumpMap.name).toMatch(/textures\/earth-bump\.jpg$/);
+    expect(props.globeMaterial.specularMap.name).toMatch(/textures\/earth-water\.jpg$/);
     expect(props.backgroundImageUrl).toBeUndefined();
     expect(props.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(props.showGraticules).toBe(false);
@@ -220,6 +221,9 @@ describe('game', () => {
     const profile = JSON.parse(localStorage.getItem('globe-explorer:profile'));
     expect(profile.xp).toBeGreaterThan(0);
     expect(profile.stamps['first-trip']).toBeTruthy();
+    // ...and coins for the shop
+    expect(summary).toHaveTextContent(/\+\d+ coins/);
+    expect(profile.coins).toBeGreaterThan(0);
     await user.click(within(summary).getByRole('button', { name: 'Play again' }));
     expect(screen.getByRole('group', { name: 'Game status' })).toHaveTextContent(/Round 1\//);
   });
@@ -281,6 +285,44 @@ describe('game', () => {
     await user.click(screen.getByRole('button', { name: 'Turn sound off' }));
     expect(localStorage.getItem('globe-explorer:muted')).toBe('1');
     expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument();
+  });
+
+  it('the shop spends coins on skins that change the globe, the pins and the cards', async () => {
+    localStorage.setItem('globe-explorer:profile', JSON.stringify({ xp: 0, coins: 400 }));
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: /^Shop/ }));
+    const shop = screen.getByRole('region', { name: 'Skin shop' });
+    expect(shop).toHaveTextContent('400 coins');
+    // the free skins are on; a skin that costs more than the balance can't be bought yet
+    expect(within(within(shop).getByRole('list', { name: 'Globe styles' })).getByRole('button', { name: 'In use' })).toBeDisabled();
+    expect(within(shop).getByRole('button', { name: /Neon grid: 500 coins, 100 more needed/ })).toBeDisabled();
+
+    await user.click(within(shop).getByRole('button', { name: 'Buy Old atlas for 200 coins' }));
+    expect(shop).toHaveTextContent('200 coins');
+    expect(globeCalls.lastProps.globeMaterial.color.getHexString()).toBe('e9cf9c');
+    expect(globeCalls.lastProps.globeMaterial.specularMap).toBeNull();
+
+    await user.click(within(shop).getByRole('button', { name: 'Buy Tropical for 150 coins' }));
+    expect(document.querySelector('.app')).toHaveAttribute('data-card', 'card-tropical');
+    expect(shop).toHaveTextContent('50 coins');
+
+    // owned skins can be switched back and forth for free
+    await user.click(within(shop).getByRole('button', { name: 'Use Blue Marble' }));
+    expect(globeCalls.lastProps.globeMaterial.color.getHexString()).toBe('ffffff');
+    expect(within(shop).getByRole('button', { name: 'Use Old atlas' })).toBeEnabled();
+
+    const saved = JSON.parse(localStorage.getItem('globe-explorer:profile'));
+    expect(saved.coins).toBe(50);
+    expect(saved.owned['globe-vintage']).toBe(true);
+    expect(saved.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-tropical' });
+
+    await user.click(within(shop).getByRole('button', { name: 'Back to games' }));
+    expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
+  });
+
+  it('the globe glides after a drag and zooms gently', async () => {
+    await openApp();
+    expect(globeCalls.controls).toMatchObject({ enableDamping: true, dampingFactor: 0.07, rotateSpeed: 0.55, zoomSpeed: 0.6 });
   });
 
   it('the passport lists stamps still to earn', async () => {

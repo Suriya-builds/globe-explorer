@@ -60,7 +60,7 @@ describe('App', () => {
     const panel = screen.getByRole('complementary');
     expect(within(panel).getByRole('heading', { name: 'France' })).toBeInTheDocument();
     expect(within(panel).getByText('Paris')).toBeInTheDocument();
-    expect(globeCalls.pointOfView).toHaveBeenLastCalledWith({ lat: 46, lng: 2, altitude: 1.7 }, 1200);
+    expect(globeCalls.pointOfView).toHaveBeenLastCalledWith({ lat: 46, lng: 2, altitude: 1.7 }, 1500);
     // selected country is highlighted, raised and marked with a ring; rotation pauses
     expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-color', 'rgba(255, 111, 181, 0.5)');
     expect(screen.getByTestId('polygon-France')).toHaveAttribute('data-altitude', '0.04');
@@ -94,7 +94,7 @@ describe('App', () => {
     await user.type(screen.getByRole('combobox'), 'singa');
     await user.click(screen.getByRole('option', { name: /Singapore/ }));
     expect(screen.getByRole('heading', { name: 'Singapore' })).toBeInTheDocument();
-    expect(globeCalls.pointOfView).toHaveBeenLastCalledWith({ lat: 1.37, lng: 103.8, altitude: 1.7 }, 1200);
+    expect(globeCalls.pointOfView).toHaveBeenLastCalledWith({ lat: 1.37, lng: 103.8, altitude: 1.7 }, 1500);
     expect(await screen.findByText('Singapore dollar ($)')).toBeInTheDocument();
   });
 

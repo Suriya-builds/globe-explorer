@@ -5,4 +5,6 @@ export const EARTH_TEXTURES = {
   bump: `${TEXTURES}earth-bump.jpg`, // mountains
   water: `${TEXTURES}earth-water.jpg`, // makes oceans shine, land matte
   clouds: `${TEXTURES}clouds-alpha.jpg`,
+  night: `${TEXTURES}earth-night.jpg`, // NASA Black Marble (city lights)
+  dark: `${TEXTURES}earth-dark.jpg`, // dark Earth for the Neon grid style
 };

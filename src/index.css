@@ -71,7 +71,7 @@ h1, h2, h3 { font-weight: 400; }
 .app.is-hovering .globe-layer { cursor: crosshair; }
 @media (min-width: 901px) {
   .screen-menu .globe-layer { transform: translateX(22%); }
-  .screen-passport .globe-layer { transform: translateX(-24%); }
+  .screen-passport .globe-layer, .screen-shop .globe-layer { transform: translateX(-24%); }
 }
 
 /* ---------- Buttons ---------- */
@@ -141,8 +141,12 @@ h1, h2, h3 { font-weight: 400; }
 /* ---------- Postcards (airmail stripe frame round a white card) ---------- */
 .postcard {
   padding: 7px; border-radius: 20px; border: var(--line); box-shadow: 0 6px 0 var(--ink);
-  background: repeating-linear-gradient(-45deg, var(--red) 0 11px, var(--paper) 11px 18px, var(--blue) 18px 29px, var(--paper) 29px 36px);
+  background: repeating-linear-gradient(-45deg, var(--stripe-1, var(--red)) 0 11px, var(--stripe-gap, var(--paper)) 11px 18px, var(--stripe-2, var(--blue)) 18px 29px, var(--stripe-gap, var(--paper)) 29px 36px);
 }
+/* Card frames bought in the shop */
+.app[data-card='card-tropical'] { --stripe-1: #2fd99b; --stripe-2: #ff8a3d; }
+.app[data-card='card-sunset'] { --stripe-1: #ff6fb5; --stripe-2: #ff8a3d; }
+.app[data-card='card-midnight'] { --stripe-1: #16194a; --stripe-2: #16194a; --stripe-gap: #ffc83d; }
 .postcard__inner { position: relative; border-radius: 13px; background: var(--paper); border: 2px solid var(--ink); padding: 16px 18px; }
 
 /* ---------- Menu ---------- */
@@ -176,6 +180,21 @@ h1, h2, h3 { font-weight: 400; }
   background: var(--night); color: var(--sun); font-family: var(--display); font-size: 1.05rem;
 }
 .player__passport:hover { background: #1d2a8f; }
+.player__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.player__shop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--sun); color: var(--ink); }
+.player__shop:hover { background: #ffd866; }
+
+/* ---------- Coins ---------- */
+.coins { display: inline-flex; align-items: center; gap: 5px; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.coins__coin {
+  display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc83d 55%, #e39a00); border: 2px solid var(--ink);
+  color: #b36b00; font-size: 0.8em; line-height: 1; box-shadow: 0 2px 0 var(--ink);
+}
+.coins--pill { padding: 1px 8px 1px 3px; border-radius: 99px; background: var(--paper); font-size: 0.9rem; }
+.coins--cover { margin-left: auto; padding: 4px 12px 4px 6px; border-radius: 99px; background: var(--paper); border: var(--line); color: var(--ink); font-size: 1.15rem; }
+.summary__coins { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-family: var(--display); font-size: 1.2rem; color: #b36b00; }
+.summary__coins .coins__coin { font-size: 0.9em; }
 
 .postcard--daily { grid-column: 1; grid-row: 2; transform: rotate(-1deg); }
 .postcard--daily .postcard__inner { display: flex; align-items: center; gap: 16px; padding-right: 92px; }
@@ -287,6 +306,32 @@ h1, h2, h3 { font-weight: 400; }
 .passport__heading { margin: 22px 0 12px; font-family: var(--display); font-size: 1.35rem; display: flex; justify-content: space-between; align-items: baseline; }
 .passport__heading span { font-family: var(--body); font-weight: 800; font-size: 0.9rem; color: var(--ink-soft); }
 .bests { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+
+/* ---------- Skin shop ---------- */
+.shop__lede { margin: 0; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+.shop__blurb { margin: -6px 0 10px; font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); }
+.skins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.skin {
+  display: grid; grid-template-columns: 54px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px;
+  border-radius: 14px; background: var(--paper-2); border: 2.5px solid transparent;
+}
+.skin.is-on { border-color: var(--ink); background: #fff7d6; }
+.skin__swatch { width: 54px; height: 54px; border-radius: 50%; border: var(--line); box-shadow: 0 3px 0 var(--ink); }
+.skin__swatch--globe { background: radial-gradient(circle at 32% 30%, var(--c) 0 8%, transparent 9%), radial-gradient(circle at 60% 60%, var(--b) 0 22%, transparent 23%), var(--a); }
+.skin__swatch--pin { background: radial-gradient(circle, var(--a) 0 18%, var(--b) 19% 34%, var(--a) 35% 48%, var(--c) 49%); }
+.skin__swatch--card { border-radius: 10px; background: repeating-linear-gradient(-45deg, var(--a) 0 7px, var(--b) 7px 11px, var(--c) 11px 18px, var(--b) 18px 22px); }
+.skin__text { display: grid; gap: 2px; min-width: 0; }
+.skin__name { font-family: var(--display); font-size: 1.15rem; }
+.skin__blurb { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
+.skin__price { font-weight: 800; font-size: 0.9rem; color: var(--ink-soft); white-space: nowrap; }
+.skin__btn {
+  min-width: 84px; padding: 8px 12px; border-radius: 12px; border: var(--line); box-shadow: 0 3px 0 var(--ink);
+  background: var(--paper); color: var(--ink); font-family: var(--display); font-size: 1rem; cursor: pointer;
+}
+.skin__btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.skin__btn--buy { background: var(--mint); }
+.skin__btn--on { background: var(--ink); color: var(--sun); cursor: default; }
+.skin__btn--locked { background: transparent; color: var(--ink-soft); border-style: dashed; box-shadow: none; cursor: not-allowed; font-size: 0.85rem; }
 .bests li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--paper-2); font-weight: 800; }
 
 /* ---------- Game HUD ---------- */
@@ -610,6 +655,10 @@ h1, h2, h3 { font-weight: 400; }
   .player { width: 100%; grid-template-columns: 1fr auto; align-items: center; }
   .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .passport { left: 12px; right: 12px; width: auto; top: 76px; bottom: 12px; }
+  .skin { grid-template-columns: 44px 1fr auto; }
+  .skin__swatch { width: 44px; height: 44px; }
+  .skin__price { grid-column: 2; grid-row: 2; }
+  .skin__btn { grid-column: 3; grid-row: 1 / span 2; }
 }
 
 /* ---------- Phones ---------- */
@@ -659,7 +708,7 @@ h1, h2, h3 { font-weight: 400; }
   .controls .legend { display: none; }
   .banner { top: 64px; max-width: calc(100% - 24px); }
   .credits { left: 0; right: 0; text-align: center; }
-  .screen-explore .credits, .screen-menu .credits, .screen-passport .credits { display: none; }
+  .screen-explore .credits, .screen-menu .credits, .screen-passport .credits, .screen-shop .credits { display: none; }
   .topbar__sound { display: none; }
 }
 

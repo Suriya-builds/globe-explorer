@@ -27,6 +27,12 @@ the free **REST Countries** API.
   sounds made in the browser (with a mute button that is remembered)
 - A passport: XP and ten levels (Day tripper to Earth master), and eleven
   stamps to collect, kept in the browser
+- Coins from every game (score, best streak, the daily trip, new stamps) and a
+  skin shop to spend them in: globe styles (Old atlas, City lights, Neon grid),
+  pin and trail colours, and card frames. Coins only buy looks and stay in the
+  browser; there are no accounts and no real money
+- Smooth globe handling: it glides to a stop after a drag, zooms in gentle steps
+  and eases when it flies to a country
 - Look: "airmail arcade", a painted night sky, postcards with airmail
   stripes, games as luggage tickets, ink outlines and passport stamps.
   Fonts are Lilita One and Nunito, bundled (no font CDN)
@@ -190,9 +196,9 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
 | `src/utils/game.test.js` | Scoring, streak bonus, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
-| `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, broken stored data, country outlines |
+| `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, coins, buying and using skins, broken stored data, country outlines |
 | `src/utils/features.test.js` | Question rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
-| `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP and stamps, quit), sound button, passport |
+| `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP, coins and stamps, quit), sound button, passport, skin shop, smooth globe controls |
 | `src/App.test.jsx` | Whole-app flows: menu, load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
@@ -203,7 +209,7 @@ every push to `main` and on pull requests.
 - Country data: [REST Countries](https://restcountries.com); the live site and offline snapshot use [mledoze/countries](https://github.com/mledoze/countries) under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived file `snapshot/countries-snapshot.json` is under the same licence: reuse it with credit, and share changes to it under ODbL. The site credits it in its footer
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com) (public domain), via the react-globe.gl examples
 - Encyclopedia text: [The World Factbook](https://www.cia.gov/the-world-factbook/) (public domain), via [factbook.json](https://github.com/factbook/factbook.json)
-- Earth and cloud textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
+- Earth and cloud textures: NASA Blue Marble imagery, and NASA Black Marble (city lights) for the City lights style, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
 - Fonts: [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito), SIL Open Font License 1.1 (licence files in `src/assets/fonts`)
 - Flags on the live site: [country-flag-icons](https://github.com/catamphetamine/country-flag-icons) (MIT, licence copied to `flags/LICENSE.txt` in the build)
 - Sounds: made in code with the Web Audio API, no sound files

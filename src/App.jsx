@@ -5,6 +5,7 @@ import Controls from './components/Controls';
 import MainMenu from './components/MainMenu';
 import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
+import Shop from './components/Shop';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Banner, ErrorCard, Loader } from './components/StatusMessage';
 import { useCountryData } from './hooks/useCountryData';
@@ -22,7 +23,7 @@ const GlobeView = lazy(() => import('./components/GlobeView'));
 const NO_OPTIONS = {};
 
 /**
- * Screens: the menu (pick a game), a game, the passport, or free exploring.
+ * Screens: the menu (pick a game), a game, the passport, the skin shop, or free exploring.
  * The globe stays behind all of them. Tapping a country from the menu starts
  * exploring.
  */
@@ -147,7 +148,9 @@ export default function App({ gameOptions = NO_OPTIONS }) {
             width={width}
             height={height}
             showLabels={!inGame}
-            zoomable={screen !== 'menu' && !gameGone && screen !== 'passport'}
+            globeSkin={game.profile.equipped.globe}
+            pinSkin={game.profile.equipped.pin}
+            zoomable={screen !== 'menu' && !gameGone && screen !== 'passport' && screen !== 'shop'}
           />
         </Suspense>
       </ErrorBoundary>
@@ -158,7 +161,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const passport = screen === 'passport';
 
   return (
-    <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`}>
+    <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`} data-card={game.profile.equipped.card}>
       <div className="sky" aria-hidden="true" />
       <main className="globe-layer" aria-label="Interactive 3D globe">
         {globeArea}
@@ -200,11 +203,14 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           onPlay={play}
           onExplore={() => explore()}
           onPassport={() => setScreen('passport')}
+          coins={game.profile.coins}
+          onShop={() => setScreen('shop')}
           now={gameOptions.now}
         />
       )}
 
       {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
+      {screen === 'shop' && <Shop profile={game.profile} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />}
 
       {inGame && (
         <GameScreen

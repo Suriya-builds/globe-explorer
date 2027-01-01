@@ -1,11 +1,12 @@
 import { GAME_MODES, MAX_SCORE, MODE_ORDER, dateKey } from '../utils/game';
 import { formatNumber } from '../utils/format';
 import { LevelBar } from './Passport';
+import { Coins } from './Shop';
 
 const metaOf = (m) => (m.blitz ? '60 seconds, no limit' : `${m.rounds} rounds, ${m.seconds}s each`);
 
 /** The home screen: today's trip, the games, the passport, or just exploring. */
-export default function MainMenu({ best, level, daily, ready, globeOk = true, onPlay, onExplore, onPassport, now = Date.now }) {
+export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, now = Date.now }) {
   // Without a 3D globe the map games can't be played, so Play starts Flag Frenzy.
   const first = globeOk ? 'pinpoint' : 'flags';
   const today = dateKey(now());
@@ -32,9 +33,14 @@ export default function MainMenu({ best, level, daily, ready, globeOk = true, on
 
         <aside className="player" aria-label="Your level">
           <LevelBar level={level} compact />
-          <button type="button" className="player__passport" onClick={onPassport}>
-            My passport
-          </button>
+          <div className="player__row">
+            <button type="button" className="player__passport" onClick={onPassport}>
+              My passport
+            </button>
+            <button type="button" className="player__passport player__shop" onClick={onShop}>
+              Shop <Coins coins={coins} className="coins--pill" />
+            </button>
+          </div>
         </aside>
       </div>
 

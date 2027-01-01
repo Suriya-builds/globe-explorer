@@ -3,6 +3,7 @@
  * functions; useGame keeps the profile in localStorage.
  */
 import { GAME_MODES, MODE_ORDER } from './game';
+import { cleanShop, coinsFor } from './shop';
 
 export const LEVELS = [
   { xp: 0, title: 'Day tripper' },
@@ -47,12 +48,13 @@ export const STAMPS = [
   { id: 'level-5', icon: '🌍', name: 'Voyager', how: 'Reach level 5.' },
 ];
 
-export const emptyProfile = () => ({ xp: 0, played: {}, stamps: {}, daily: { last: null, streak: 0 } });
+export const emptyProfile = () => ({ xp: 0, played: {}, stamps: {}, daily: { last: null, streak: 0 }, ...cleanShop(null) });
 
 /** Reads a stored profile, filling in anything missing or broken. */
 export function cleanProfile(raw) {
   const p = emptyProfile();
   if (!raw || typeof raw !== 'object') return p;
+  Object.assign(p, cleanShop(raw));
   if (Number.isFinite(raw.xp) && raw.xp > 0) p.xp = Math.floor(raw.xp);
   if (raw.played && typeof raw.played === 'object') {
     for (const [k, v] of Object.entries(raw.played)) if (GAME_MODES[k] && Number.isFinite(v)) p.played[k] = v;
@@ -112,8 +114,14 @@ export function award(profile, game) {
       newStamps.push(s.id);
     }
   }
+  const coins = coinsFor({
+    score: game.score,
+    bestStreak: game.bestStreak,
+    daily: Boolean(GAME_MODES[game.mode]?.daily),
+    newStamps: newStamps.length,
+  });
   return {
-    profile: { ...next, stamps },
-    gain: { xp, levelUp: after.level > before.level, before, after, newStamps },
+    profile: { ...next, stamps, coins: (profile.coins ?? 0) + coins },
+    gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps },
   };
 }

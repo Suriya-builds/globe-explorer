@@ -327,6 +327,14 @@ function Summary({ game, index, muted }) {
           <p className="summary__gain">
             +{formatNumber(gain.xp)} XP{gain.levelUp && <strong> · Level up!</strong>}
           </p>
+          {gain.coins > 0 && (
+            <p className="summary__coins">
+              <span className="coins__coin" aria-hidden="true">
+                ★
+              </span>
+              +{formatNumber(gain.coins)} coins
+            </p>
+          )}
           <LevelBar level={gain.after} />
         </div>
       )}

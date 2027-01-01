@@ -13,6 +13,7 @@ import {
   streakBonus,
 } from '../utils/game';
 import { award, cleanProfile, levelOf } from '../utils/profile';
+import { buySkin, equipSkin } from '../utils/shop';
 
 const BEST_KEY = 'globe-explorer:best';
 const PROFILE_KEY = 'globe-explorer:profile';
@@ -109,6 +110,10 @@ function reducer(state, action) {
       return state.phase === 'playing' ? finish(state) : state;
     case 'quit':
       return { ...fresh, best: state.best, profile: state.profile };
+    case 'buy':
+      return { ...state, profile: buySkin(state.profile, action.id).profile };
+    case 'equip':
+      return { ...state, profile: equipSkin(state.profile, action.id) };
     default:
       return state;
   }
@@ -190,6 +195,8 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   const clue = useCallback(() => dispatch({ type: 'clue' }), []);
   const next = useCallback(() => dispatch({ type: 'next', now: now() }), [now]);
   const quit = useCallback(() => dispatch({ type: 'quit' }), []);
+  const buy = useCallback((id) => dispatch({ type: 'buy', id }), []);
+  const equip = useCallback((id) => dispatch({ type: 'equip', id }), []);
 
   const score = state.results.reduce((s, r) => s + r.points, 0);
   const result = state.phase === 'reveal' ? state.results[state.results.length - 1] : null;
@@ -216,7 +223,9 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       clue,
       next,
       quit,
+      buy,
+      equip,
     }),
-    [state, cfg, kind, question, result, lastResult, score, limitMs, level, awaitingGlobe, start, answer, timeout, clue, next, quit],
+    [state, cfg, kind, question, result, lastResult, score, limitMs, level, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip],
   );
 }

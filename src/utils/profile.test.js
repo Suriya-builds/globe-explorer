@@ -59,6 +59,9 @@ describe('cleanProfile', () => {
     expect(cleanProfile(null)).toEqual(emptyProfile());
     expect(cleanProfile({ xp: 'lots', played: { hack: 3, flags: 2 }, stamps: { bogus: 'x', daily: '2026-01-01' }, daily: 5 })).toEqual({
       xp: 0, played: { flags: 2 }, stamps: { daily: '2026-01-01' }, daily: { last: null, streak: 0 },
+      coins: 0,
+      owned: { 'globe-classic': true, 'pin-sun': true, 'card-airmail': true },
+      equipped: { globe: 'globe-classic', pin: 'pin-sun', card: 'card-airmail' },
     });
   });
 });
@@ -86,5 +89,58 @@ describe('outline', () => {
     const d = outlinePath(russia);
     expect(d.match(/M/g)).toHaveLength(2);
     expect(outlinePath(null)).toBeNull();
+  });
+});
+
+describe('coins and the skin shop', () => {
+  it('pays coins for score, streak, the daily trip and new stamps', async () => {
+    const { coinsFor } = await import('./shop');
+    expect(coinsFor({ score: 5000 })).toBe(50);
+    expect(coinsFor({ score: 5099, bestStreak: 3 })).toBe(56);
+    expect(coinsFor({ score: 0, bestStreak: 40 })).toBe(20); // streak part tops out at 10 answers
+    expect(coinsFor({ score: 1000, daily: true, newStamps: 2 })).toBe(10 + 25 + 20);
+    expect(coinsFor({ score: -50 })).toBe(0);
+  });
+
+  it('adds coins when a game finishes and says how many in the gain', () => {
+    const { profile, gain } = award(emptyProfile(), { mode: 'flags', results: [{ correct: true }], score: 4200, grade: 'C', bestStreak: 1, today: '2026-12-14' });
+    // 42 for the score, 2 for the streak, 10 each for the First trip and Bullseye stamps
+    expect(gain.newStamps).toEqual(['first-trip', 'bullseye']);
+    expect(gain.coins).toBe(64);
+    expect(profile.coins).toBe(64);
+    const again = award(profile, { mode: 'flags', results: [{ correct: false }], score: 1000, grade: 'D', bestStreak: 0, today: '2026-12-14' });
+    expect(again.profile.coins).toBe(64 + 10);
+  });
+
+  it('a first skin is in reach after two or three ordinary games', async () => {
+    const { SKINS, coinsFor } = await import('./shop');
+    const cheapest = Math.min(...SKINS.filter((s) => s.price > 0).map((s) => s.price));
+    const perGame = coinsFor({ score: 4000, bestStreak: 3 });
+    expect(Math.ceil(cheapest / perGame)).toBeLessThanOrEqual(3);
+  });
+
+  it('buys a skin, takes the coins, puts it on, and refuses what it cannot afford or already owns', async () => {
+    const { buySkin, equipSkin } = await import('./shop');
+    const rich = { ...emptyProfile(), coins: 260 };
+    const bought = buySkin(rich, 'pin-candy');
+    expect(bought.ok).toBe(true);
+    expect(bought.profile.coins).toBe(160);
+    expect(bought.profile.owned['pin-candy']).toBe(true);
+    expect(bought.profile.equipped.pin).toBe('pin-candy');
+    expect(buySkin(bought.profile, 'pin-candy')).toMatchObject({ ok: false, reason: 'owned' });
+    expect(buySkin(bought.profile, 'globe-neon')).toMatchObject({ ok: false, reason: 'coins', profile: bought.profile });
+    expect(buySkin(bought.profile, 'nope')).toMatchObject({ ok: false, reason: 'unknown' });
+    // switch back to a free skin, and ignore skins not owned
+    const back = equipSkin(bought.profile, 'pin-sun');
+    expect(back.equipped.pin).toBe('pin-sun');
+    expect(equipSkin(back, 'globe-neon')).toBe(back);
+  });
+
+  it('cleans stored shop data: no negative or fake coins, no skins that were never bought', () => {
+    const p = cleanProfile({ coins: -20, owned: { 'globe-neon': 'yes', 'card-sunset': true, hack: true }, equipped: { globe: 'globe-neon', card: 'card-sunset', pin: 'card-sunset' } });
+    expect(p.coins).toBe(0);
+    expect(p.owned).toEqual({ 'globe-classic': true, 'pin-sun': true, 'card-airmail': true, 'card-sunset': true });
+    expect(p.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-sunset' });
+    expect(cleanProfile({ coins: 123.9 }).coins).toBe(123);
   });
 });

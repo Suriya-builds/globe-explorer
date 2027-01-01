@@ -1,11 +1,39 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
-import { Color, Mesh, MeshPhongMaterial, SphereGeometry, TextureLoader } from 'three';
+import { Color, Mesh, MeshPhongMaterial, SRGBColorSpace, SphereGeometry, TextureLoader } from 'three';
 import { getFeatureCode, getFeatureName } from '../utils/countryCodes';
 import { countryColor, HOVER_COLOR, QUIZ_RIGHT_COLOR, QUIZ_WRONG_COLOR, SELECTED_COLOR, withAlpha } from '../utils/colors';
 import { countryLabelHtml } from '../utils/html';
 import { formatCompact } from '../utils/format';
 import { EARTH_TEXTURES } from '../utils/textures';
+import { GLOBE_STYLES, PIN_STYLES } from '../utils/shop';
+
+// Earth images are loaded once and shared, so switching styles back and forth is instant.
+const textureCache = new Map();
+function loadTexture(url, color = false) {
+  if (!textureCache.has(url)) {
+    try {
+      const texture = new TextureLoader().load(url);
+      texture.name = url;
+      if (color) texture.colorSpace = SRGBColorSpace;
+      textureCache.set(url, texture);
+    } catch {
+      textureCache.set(url, null); // no texture: that part of the look is skipped
+    }
+  }
+  return textureCache.get(url);
+}
+
+/** Dresses the globe's material in a style from GLOBE_STYLES. */
+function applyGlobeStyle(material, style) {
+  material.map = loadTexture(EARTH_TEXTURES[style.image] ?? EARTH_TEXTURES.day, true);
+  material.bumpMap = style.image === 'day' ? loadTexture(EARTH_TEXTURES.bump) : null;
+  material.bumpScale = 6;
+  material.specularMap = style.shine ? loadTexture(EARTH_TEXTURES.water) : null;
+  material.specular = new Color(style.shine ? '#5a6f86' : '#000000');
+  material.color = new Color(style.tint);
+  material.needsUpdate = true;
+}
 
 /**
  * The 3D globe itself (wraps react-globe.gl, which wraps three.js).
@@ -36,27 +64,20 @@ export default function GlobeView({
   height,
   showLabels = true,
   zoomable = true,
+  globeSkin = 'globe-classic',
+  pinSkin = 'pin-sun',
 }) {
+  const style = GLOBE_STYLES[globeSkin] ?? GLOBE_STYLES['globe-classic'];
+  const pin = PIN_STYLES[pinSkin] ?? PIN_STYLES['pin-sun'];
+  const cloudsRef = useRef(null);
   const globeRef = useRef(null);
   const satellite = colorMode === 'satellite';
 
-  // Phong material so the sun makes the oceans glint (the water map marks where water is).
-  const globeMaterial = useMemo(() => {
-    const material = new MeshPhongMaterial({ shininess: 14 });
-    material.specular = new Color('#5a6f86');
-    material.bumpScale = 6;
-    try {
-      material.specularMap = new TextureLoader().load(EARTH_TEXTURES.water);
-    } catch {
-      // no texture: oceans just won't shine
-    }
-    return material;
-  }, []);
-
-  useEffect(() => () => {
-    globeMaterial.specularMap?.dispose?.();
-    globeMaterial.dispose?.();
-  }, [globeMaterial]);
+  // One Phong material for the whole life of the globe; the chosen style's
+  // photo, relief, ocean glint and tint are put on it (see applyGlobeStyle).
+  const [globeMaterial] = useState(() => new MeshPhongMaterial({ shininess: 14 }));
+  useEffect(() => applyGlobeStyle(globeMaterial, style), [globeMaterial, style]);
+  useEffect(() => () => globeMaterial.dispose?.(), [globeMaterial]);
 
   // Start a little above India, slightly zoomed out.
   useEffect(() => {
@@ -76,6 +97,7 @@ export default function GlobeView({
     );
     clouds.renderOrder = 1;
     scene.add(clouds);
+    cloudsRef.current = clouds;
     let frame = 0;
     const drift = () => {
       clouds.rotation.y += 0.00012;
@@ -84,6 +106,7 @@ export default function GlobeView({
     if (!reducedMotion) frame = requestAnimationFrame(drift);
     return () => {
       cancelAnimationFrame(frame);
+      cloudsRef.current = null;
       scene.remove(clouds);
       clouds.geometry.dispose();
       clouds.material.dispose();
@@ -91,13 +114,38 @@ export default function GlobeView({
     };
   }, [reducedMotion]);
 
+  // Thinner clouds on the styled globes, none on Neon.
+  useEffect(() => {
+    const clouds = cloudsRef.current;
+    if (!clouds) return;
+    clouds.visible = style.clouds > 0;
+    clouds.material.opacity = style.clouds;
+  }, [style, reducedMotion]);
+
+  // Smooth handling: the globe glides to a stop after a drag (damping), turns
+  // a little slower per pixel and zooms in gentler steps. Phones with very
+  // dense screens draw at 2x at most, which keeps dragging fluid.
+  useEffect(() => {
+    const globe = globeRef.current;
+    const controls = globe?.controls?.();
+    if (controls) {
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.rotateSpeed = 0.55;
+      controls.zoomSpeed = 0.6;
+    }
+    const renderer = globe?.renderer?.();
+    if (renderer?.setPixelRatio && typeof window !== 'undefined') {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+  }, []);
+
   // Auto-rotation lives on the orbit controls that react-globe.gl exposes.
   useEffect(() => {
     const controls = globeRef.current?.controls?.();
     if (!controls) return;
     controls.autoRotate = autoRotate && !reducedMotion;
     controls.autoRotateSpeed = 0.35;
-    controls.enableDamping = true;
   }, [autoRotate, reducedMotion]);
 
   // No zooming where the globe is only scenery (the home page), so the
@@ -110,7 +158,7 @@ export default function GlobeView({
   // Fly the camera to the selected country.
   useEffect(() => {
     if (!focus) return;
-    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: 1.7 }, reducedMotion ? 0 : 1200);
+    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: 1.7 }, reducedMotion ? 0 : 1500);
   }, [focus, reducedMotion]);
 
   // A pulsing ring marks the selected country (also works for tiny countries with no shape).
@@ -156,17 +204,15 @@ export default function GlobeView({
       width={width}
       height={height}
       backgroundColor="rgba(0, 0, 0, 0)"
-      globeImageUrl={EARTH_TEXTURES.day}
-      bumpImageUrl={EARTH_TEXTURES.bump}
       globeMaterial={globeMaterial}
       showAtmosphere
-      atmosphereColor="#9fdcff"
+      atmosphereColor={style.atmosphere}
       atmosphereAltitude={0.2}
       showGraticules={!satellite}
       polygonsData={features}
       polygonCapColor={capColor}
       polygonSideColor={() => (satellite ? 'rgba(0, 0, 0, 0)' : 'rgba(15, 23, 42, 0.35)')}
-      polygonStrokeColor={() => (satellite ? 'rgba(255, 255, 255, 0.28)' : 'rgba(226, 232, 240, 0.45)')}
+      polygonStrokeColor={() => (satellite ? style.stroke : 'rgba(226, 232, 240, 0.45)')}
       polygonAltitude={altitude}
       polygonsTransitionDuration={reducedMotion ? 0 : 250}
       polygonLabel={showLabels ? label : () => null}
@@ -176,12 +222,12 @@ export default function GlobeView({
         if (code) onSelect(code);
       }}
       ringsData={rings}
-      ringColor={() => (t) => `rgba(255, 200, 61, ${1 - t})`}
+      ringColor={() => (t) => `rgba(${pin.ring}, ${1 - t})`}
       ringMaxRadius={4}
       ringPropagationSpeed={reducedMotion ? 0 : 2.5}
       ringRepeatPeriod={900}
       arcsData={arcs}
-      arcColor={() => ['rgba(240, 56, 74, 0.95)', 'rgba(47, 217, 155, 0.95)']}
+      arcColor={() => pin.arc}
       arcStroke={0.6}
       arcAltitudeAutoScale={0.4}
       arcDashLength={0.35}
