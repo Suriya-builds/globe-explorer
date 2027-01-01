@@ -113,7 +113,10 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const spinning = autoRotate && !selectedCode && !hoveredCode && !inGame;
 
   let globeArea;
-  if (!webglOk) {
+  if (!webglOk && inGame) {
+    // The question cards need the space; the menu already says which games need 3D.
+    globeArea = null;
+  } else if (!webglOk) {
     globeArea = (
       <ErrorCard
         title="3D isn’t available in this browser"
@@ -143,6 +146,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
             reducedMotion={reducedMotion}
             width={width}
             height={height}
+            showLabels={!inGame}
+            zoomable={screen !== 'menu' && !gameGone && screen !== 'passport'}
           />
         </Suspense>
       </ErrorBoundary>
@@ -251,6 +256,11 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
           Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
           Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·
+          {usesSnapshot() && (
+            <>
+              Flags: <a href="https://github.com/catamphetamine/country-flag-icons" target="_blank" rel="noopener noreferrer">country-flag-icons</a> ·{' '}
+            </>
+          )}
           Fonts: Lilita One, Nunito (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">OFL</a>)
         </footer>
       )}

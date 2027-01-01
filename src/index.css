@@ -149,9 +149,10 @@ h1, h2, h3 { font-weight: 400; }
 .menu {
   position: absolute; inset: 0; z-index: 4; overflow-y: auto;
   display: grid; grid-template-columns: minmax(0, 520px) 1fr; grid-template-rows: auto auto 1fr auto;
-  column-gap: 24px; row-gap: 18px; padding: 92px 28px 24px; pointer-events: none;
+  column-gap: 24px; row-gap: 18px; padding: 92px 28px 24px;
+  /* The menu takes the wheel and touch itself, so scrolling moves the menu, never the globe behind it. */
+  overscroll-behavior: contain;
 }
-.menu > * { pointer-events: auto; }
 .menu__top { display: contents; }
 .menu__hero { grid-column: 1; grid-row: 1; }
 .menu__title {
@@ -349,6 +350,7 @@ h1, h2, h3 { font-weight: 400; }
 @keyframes deal { from { opacity: 0; transform: translate(-30%, 60px) rotate(8deg); } }
 .postcard--q .postcard__inner { text-align: center; }
 .qcard__kicker { display: block; font-weight: 900; font-size: 0.95rem; color: var(--ink-soft); }
+.versus__prompt { margin: 4px 0 10px; font-family: var(--display); font-size: 1.3rem; line-height: 1.15; color: var(--ink); text-align: center; }
 .qcard__target {
   margin: 4px 0 0; font-family: var(--display); font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1; color: var(--blue);
   overflow-wrap: anywhere;
@@ -644,6 +646,7 @@ h1, h2, h3 { font-weight: 400; }
   .qcard__flag { max-height: 86px; }
   .silhouette { width: min(200px, 60%); }
   .versus__name { font-size: 1.05rem; }
+  .versus__prompt { font-size: 1.05rem; margin-bottom: 6px; }
   .result__points { font-size: 1.5rem; padding: 4px 10px; }
   .result__headline { font-size: 1.5rem; }
   .result__flag { width: 48px; height: 33px; }

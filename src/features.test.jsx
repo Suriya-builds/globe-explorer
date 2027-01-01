@@ -133,6 +133,23 @@ describe('game', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
+  it('Pinpoint hides country names on hover, so the label cannot give the answer away', async () => {
+    const user = await openApp();
+    const india = features.find((f) => f.properties.ADMIN === 'India');
+    expect(globeCalls.lastProps.polygonLabel(india)).toContain('India');
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    expect(globeCalls.lastProps.polygonLabel(india)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Quit game' }));
+    expect(globeCalls.lastProps.polygonLabel(india)).toContain('India');
+  });
+
+  it('the home page globe does not zoom, so scrolling moves the page; exploring can zoom', async () => {
+    const user = await openApp();
+    expect(globeCalls.controls.enableZoom).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
+    expect(globeCalls.controls.enableZoom).toBe(true);
+  });
+
   it('Pinpoint: a right tap scores full points and turns the country green', async () => {
     const user = await openApp();
     await user.click(screen.getByRole('button', { name: 'Play' }));
@@ -235,7 +252,11 @@ describe('game', () => {
     const q = screen.getByRole('region', { name: 'Question' });
     expect(q).toHaveTextContent('?');
     const buttons = within(within(q).getByRole('list')).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/More people|Bigger/), expect.stringMatching(/Fewer people|Smaller/)]));
+    expect(buttons.map((b) => b.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/has more people|is bigger/), expect.stringMatching(/has fewer people|is smaller/)]));
+    // The question names the country on the right (the one with the hidden number) in the question and both buttons.
+    const mysteryName = q.querySelector('.versus__card--mystery .versus__name').textContent;
+    expect(q.querySelector('.versus__prompt').textContent.startsWith(`Does ${mysteryName} `) || q.querySelector('.versus__prompt').textContent.startsWith(`Is ${mysteryName} `)).toBe(true);
+    for (const b of buttons) expect(b.textContent).toContain(mysteryName);
     await user.click(buttons[0]);
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/Correct!|Perfect!|Not quite/);
   });

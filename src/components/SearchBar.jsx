@@ -104,8 +104,8 @@ export default function SearchBar({ entries, onSelect, disabled = false }) {
               }}
               onMouseEnter={() => setActive(i)}
             >
-              {entry.flag?.png ? (
-                <img src={entry.flag.png} alt="" className="search__flag" loading="lazy" />
+              {entry.flag?.png || entry.flag?.svg ? (
+                <img src={entry.flag.png ?? entry.flag.svg} alt="" className="search__flag" loading="lazy" />
               ) : entry.flag?.emoji ? (
                 <span className="search__flag search__flag--emoji" aria-hidden="true">{entry.flag.emoji}</span>
               ) : (

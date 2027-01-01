@@ -176,6 +176,11 @@ describe('App', () => {
     const modes = within(screen.getByRole('list', { name: 'Game modes' }));
     await waitFor(() => expect(modes.getByRole('button', { name: /Flag Frenzy/ })).toBeEnabled());
     expect(modes.getByRole('button', { name: /Pinpoint/ })).toBeDisabled();
+    // during a quiz game the "no 3D" card steps aside so it can't cover the question
+    await user.click(modes.getByRole('button', { name: /Flag Frenzy/ }));
+    expect(screen.getByRole('region', { name: 'Question' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /3D isn’t available/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Quit game' }));
     await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
     expect(screen.getByRole('checkbox', { name: 'Auto-rotate' })).toBeDisabled();
     const input = screen.getByRole('combobox');

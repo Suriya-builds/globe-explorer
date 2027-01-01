@@ -188,3 +188,13 @@ describe('html', () => {
     expect(countryLabelHtml(undefined)).toContain('Unknown');
   });
 });
+
+describe('emojiToCode', () => {
+  it('turns a flag emoji into its two-letter code', async () => {
+    const { emojiToCode } = await import('./flagCode');
+    expect(emojiToCode('🇮🇳')).toBe('IN');
+    expect(emojiToCode('🇬🇲')).toBe('GM');
+    expect(emojiToCode('🏳️')).toBeNull();
+    expect(emojiToCode(undefined)).toBeNull();
+  });
+});

@@ -205,5 +205,6 @@ every push to `main` and on pull requests.
 - Encyclopedia text: [The World Factbook](https://www.cia.gov/the-world-factbook/) (public domain), via [factbook.json](https://github.com/factbook/factbook.json)
 - Earth and cloud textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)
 - Fonts: [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito), SIL Open Font License 1.1 (licence files in `src/assets/fonts`)
+- Flags on the live site: [country-flag-icons](https://github.com/catamphetamine/country-flag-icons) (MIT, licence copied to `flags/LICENSE.txt` in the build)
 - Sounds: made in code with the Web Audio API, no sound files
 - Globe: [react-globe.gl](https://github.com/vasturiano/react-globe.gl) by Vasco Asturiano

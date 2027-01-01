@@ -170,6 +170,7 @@ function Question({ game, q, index, outlines, name }) {
       <div className="postcard postcard--q" role="region" aria-label="Question">
         <div className="postcard__inner">
           <span className="qcard__kicker">{q.stat === 'area' ? 'Bigger or smaller?' : 'More people or fewer?'}</span>
+          <p className="versus__prompt">{q.prompt}</p>
           <div className="versus">
             <div className="versus__card">
               <Flag flag={a?.flag} name={a?.name} className="versus__flag" />

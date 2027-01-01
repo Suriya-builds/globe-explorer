@@ -34,6 +34,8 @@ export default function GlobeView({
   reducedMotion,
   width,
   height,
+  showLabels = true,
+  zoomable = true,
 }) {
   const globeRef = useRef(null);
   const satellite = colorMode === 'satellite';
@@ -98,6 +100,13 @@ export default function GlobeView({
     controls.enableDamping = true;
   }, [autoRotate, reducedMotion]);
 
+  // No zooming where the globe is only scenery (the home page), so the
+  // mouse wheel and touch scroll the page instead of zooming the Earth.
+  useEffect(() => {
+    const controls = globeRef.current?.controls?.();
+    if (controls) controls.enableZoom = zoomable;
+  }, [zoomable]);
+
   // Fly the camera to the selected country.
   useEffect(() => {
     if (!focus) return;
@@ -160,7 +169,7 @@ export default function GlobeView({
       polygonStrokeColor={() => (satellite ? 'rgba(255, 255, 255, 0.28)' : 'rgba(226, 232, 240, 0.45)')}
       polygonAltitude={altitude}
       polygonsTransitionDuration={reducedMotion ? 0 : 250}
-      polygonLabel={label}
+      polygonLabel={showLabels ? label : () => null}
       onPolygonHover={(feature) => onHover(feature ? getFeatureCode(feature) : null)}
       onPolygonClick={(feature) => {
         const code = getFeatureCode(feature);

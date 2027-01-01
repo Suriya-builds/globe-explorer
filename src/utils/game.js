@@ -218,8 +218,18 @@ function silhouetteQuestions(entries, shapes, rng, n) {
 }
 
 const STATS = {
-  population: { label: 'people', more: 'More people', less: 'Fewer people', format: (e) => formatPopulationWords(e.population) },
-  area: { label: 'size', more: 'Bigger', less: 'Smaller', format: (e) => formatArea(e.area) },
+  population: {
+    label: 'people',
+    more: (name) => `${name} has more people`,
+    less: (name) => `${name} has fewer people`,
+    format: (e) => formatPopulationWords(e.population),
+  },
+  area: {
+    label: 'size',
+    more: (name) => `${name} is bigger`,
+    less: (name) => `${name} is smaller`,
+    format: (e) => formatArea(e.area),
+  },
 };
 
 /** A chain: country A is shown with its number; is B higher or lower? Then B becomes A. */
@@ -243,9 +253,11 @@ function higherLowerQuestions(entries, rng, n) {
       stat,
       answer: vb > va ? 'higher' : 'lower',
       prompt: stat === 'population' ? `Does ${b.name} have more or fewer people than ${a.name}?` : `Is ${b.name} bigger or smaller than ${a.name}?`,
+      // The buttons name the country being asked about, so nobody has to guess
+      // which of the two "more" or "bigger" refers to.
       options: [
-        { code: 'higher', label: s.more },
-        { code: 'lower', label: s.less },
+        { code: 'higher', label: s.more(b.name) },
+        { code: 'lower', label: s.less(b.name) },
       ],
     });
     a = b;
