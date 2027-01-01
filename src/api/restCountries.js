@@ -54,6 +54,11 @@ function snapshotPath() {
   return import.meta.env.VITE_COUNTRIES_SNAPSHOT || null;
 }
 
+/** True when country data comes from the bundled snapshot (mledoze/countries, ODbL). */
+export function usesSnapshot() {
+  return Boolean(snapshotPath());
+}
+
 function loadSnapshot(options) {
   snapshotPromise ??= getJson(`${import.meta.env.BASE_URL}${snapshotPath()}`, options).then((data) => {
     if (!Array.isArray(data)) throw new ApiError('The bundled country data is invalid.', 200);

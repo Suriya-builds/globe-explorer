@@ -14,6 +14,7 @@ import { useGame } from './hooks/useGame';
 import { isWebGLAvailable } from './utils/webgl';
 import { outlineMap } from './utils/outline';
 import { readMuted, saveMuted } from './utils/sound';
+import { usesSnapshot } from './api/restCountries';
 
 // three.js is large, so the globe is loaded in its own chunk after the page shows.
 const GlobeView = lazy(() => import('./components/GlobeView'));
@@ -237,10 +238,20 @@ export default function App({ gameOptions = NO_OPTIONS }) {
 
       {!inGame && (
         <footer className="credits">
-          Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
+          {usesSnapshot() ? (
+            <>
+              Data: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>{' '}
+              (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>) ·
+            </>
+          ) : (
+            <>
+              Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
+            </>
+          )}
           Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
           Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
-          Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a>
+          Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·
+          Fonts: Lilita One, Nunito (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">OFL</a>)
         </footer>
       )}
     </div>

@@ -7,6 +7,8 @@ populations, then explore any country in depth.
 Built with **React + Vite**, **react-globe.gl** (three.js under the hood) and
 the free **REST Countries** API.
 
+**Play it:** https://suriya-builds.github.io/globe-explorer/
+
 ## Features
 
 - Seven games plus a daily trip, each scored out of 10,000 points, with a
@@ -70,6 +72,14 @@ npm run build      # production build into ./dist
 npm run preview    # serve the production build locally
 ```
 
+## The live site
+
+GitHub Pages hosts the offline build below. On every push to `main`,
+`.github/workflows/pages.yml` runs `npm run build:site`, which puts together
+`public-demo/` from files already in the repo (`public/` plus the bundled data
+in `snapshot/`) and builds `dist-demo/`, then deploys it. Nothing is downloaded
+during the build, and the site makes no API calls.
+
 ## Offline demo build
 
 There is also a build that needs no network at all, for hosting somewhere that can't reach the REST Countries API (for example a sandboxed page). It reads a bundled snapshot of the country data instead of calling the API, and shows flags as emoji.
@@ -79,6 +89,7 @@ There is also a build that needs no network at all, for hosting somewhere that c
    - `ne_50m_admin_0_countries.geojson` from Natural Earth (used for population estimates)
 2. `npm run demo-data -- <path to countries.json> <path to ne_50m geojson>` writes `public-demo/`
 3. `npm run build:demo` writes `dist-demo/`, with relative paths so it works from any folder
+4. To update the live site's data, copy `public-demo/data/countries-snapshot.json` and `public-demo/data/countries.geojson` into `snapshot/`
 
 The demo includes the textures and encyclopedia articles. It has no time zones or Google Maps links, and population figures are Natural Earth estimates, so they can differ from the live API.
 
@@ -189,7 +200,7 @@ every push to `main` and on pull requests.
 
 ## Credits
 
-- Country data: [REST Countries](https://restcountries.com); the offline snapshot uses [mledoze/countries](https://github.com/mledoze/countries) (Open Database License 1.0, so a public site needs to credit it and share changes to that data under the same licence)
+- Country data: [REST Countries](https://restcountries.com); the live site and offline snapshot use [mledoze/countries](https://github.com/mledoze/countries) under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived file `snapshot/countries-snapshot.json` is under the same licence: reuse it with credit, and share changes to it under ODbL. The site credits it in its footer
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com) (public domain), via the react-globe.gl examples
 - Encyclopedia text: [The World Factbook](https://www.cia.gov/the-world-factbook/) (public domain), via [factbook.json](https://github.com/factbook/factbook.json)
 - Earth and cloud textures: NASA Blue Marble imagery, from the [three-globe](https://github.com/vasturiano/three-globe) examples (MIT)

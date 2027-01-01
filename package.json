@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "demo-data": "node scripts/make-demo-data.mjs",
     "encyclopedia": "node scripts/make-encyclopedia.mjs",
-    "build:demo": "vite build --mode demo"
+    "build:demo": "vite build --mode demo",
+    "build:site": "node scripts/prepare-demo.mjs && vite build --mode demo"
   },
   "dependencies": {
     "react": "^19.3.1",
