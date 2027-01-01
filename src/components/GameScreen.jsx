@@ -204,15 +204,16 @@ function Question({ game, q, index, outlines, name }) {
     <div className="postcard postcard--q" role="region" aria-label="Question">
       <div className="postcard__inner">
         <span className="qcard__kicker">{q.prompt}</span>
-        {kind === 'flags' && <Flag flag={q.flag} label="The mystery flag" className="qcard__flag" />}
+        {kind === 'flags' && q.flag && <Flag flag={q.flag} label="The mystery flag" className="qcard__flag" />}
         {kind === 'silhouette' && <Silhouette geometry={outlines?.get(q.answer)} className="qcard__shape" />}
-        <ul className={`answers answers--${q.options.length}`} aria-label={q.prompt}>
+        <ul className={`answers answers--${q.options.length}${q.reverse && kind === 'flags' ? ' answers--flags' : ''}`} aria-label={q.prompt}>
           {q.options.map((o, i) => (
             <li key={o.code}>
-              <button type="button" className="answer" onClick={() => game.answer(o.code)}>
+              <button type="button" className={`answer${o.flagOnly ? ' answer--flag' : ''}`} onClick={() => game.answer(o.code)} aria-label={o.flagOnly ? o.label : undefined}>
                 <kbd aria-hidden="true">{i + 1}</kbd>
-                {o.flag && <Flag flag={o.flag} name={o.label} className="answer__flag" />}
-                <span>{o.label}</span>
+                {/* a flag-only answer is described as "Flag 1" etc., so its picture can't give the name away */}
+                {o.flag && <Flag flag={o.flag} name={o.label} label={o.flagOnly ? o.label : undefined} className="answer__flag" />}
+                {!o.flagOnly && <span>{o.label}</span>}
               </button>
             </li>
           ))}

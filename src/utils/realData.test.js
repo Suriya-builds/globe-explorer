@@ -31,3 +31,46 @@ describe('bundled countries.geojson', () => {
     expect(buildCountryIndex(features, []).size).toBe(177);
   });
 });
+
+describe('question pools on the live site data', async () => {
+  const { makeGame, rememberAsked, MODE_ORDER, GAME_MODES } = await import('./game');
+  const { outlineMap } = await import('./outline');
+  const snapshot = JSON.parse(readFileSync(resolve(process.cwd(), 'snapshot/countries-snapshot.json'), 'utf8'));
+  const siteShapes = JSON.parse(readFileSync(resolve(process.cwd(), 'snapshot/countries.geojson'), 'utf8')).features;
+  const entries = [...buildCountryIndex(siteShapes, snapshot).values()];
+  const shapes = outlineMap(siteShapes);
+
+  // Plays many games of one mode in a row, remembering what was asked, and
+  // returns every subject in order.
+  function playMany(mode, games, seed = 1) {
+    let recent = {};
+    const asked = [];
+    let s = seed;
+    const rng = () => {
+      s = (s * 16807) % 2147483647;
+      return s / 2147483647;
+    };
+    for (let g = 0; g < games; g++) {
+      const qs = makeGame(mode, entries, rng, { shapes, recent }).slice(0, GAME_MODES[mode].blitz ? 20 : undefined);
+      const results = qs.map((q) => ({ kind: q.mode, subject: q.subject ?? q.answer }));
+      asked.push(...results.map((r) => r.subject));
+      recent = rememberAsked(recent, results);
+    }
+    return asked;
+  }
+
+  it('every game has at least 50 different countries to ask about', () => {
+    for (const mode of MODE_ORDER) {
+      const seen = new Set(playMany(mode, 30));
+      expect(seen.size, mode).toBeGreaterThanOrEqual(50);
+    }
+  });
+
+  it('no country comes back in the same game until the pool runs out, game after game', () => {
+    for (const mode of MODE_ORDER) {
+      const asked = playMany(mode, 5);
+      // five games in a row: 50 questions (100 in Map Blitz), all about different countries
+      expect(new Set(asked).size, mode).toBe(asked.length);
+    }
+  });
+});

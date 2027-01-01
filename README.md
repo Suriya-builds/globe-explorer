@@ -27,6 +27,11 @@ the free **REST Countries** API.
   sounds made in the browser (with a mute button that is remembered)
 - A passport: XP and ten levels (Day tripper to Earth master), and eleven
   stamps to collect, kept in the browser
+- Fresh questions: every game draws from 50 to 180 countries, and the browser
+  remembers which ones you were asked lately, so new ones come first and none
+  repeats until you have seen the rest. Capital Rush and Flag Frenzy also ask
+  some questions the other way round (a capital, pick the country; a name,
+  pick the flag)
 - Coins from every game (score, best streak, the daily trip, new stamps) and a
   skin shop to spend them in: globe styles (Old atlas, City lights, Neon grid),
   pin and trail colours, and card frames. Coins only buy looks and stay in the

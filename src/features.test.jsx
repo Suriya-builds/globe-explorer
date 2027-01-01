@@ -202,9 +202,17 @@ describe('game', () => {
     await user.click(modeButton(/Flag Frenzy/));
     const total = Number(screen.getByText(/^Round 1\//).textContent.match(/\/(\d+)$/)[1]);
     for (let i = 0; i < total; i++) {
-      const answers = screen.getByRole('list', { name: 'Which country has this flag?' });
-      // the flag's description never names the country
-      expect(screen.getByRole('img', { name: 'The mystery flag' })).toBeInTheDocument();
+      let answers;
+      if (i % 4 === 3) {
+        // every fourth question goes the other way: a name and four flags, described only as "Flag 1" to "Flag 4"
+        answers = screen.getByRole('list', { name: /^Which flag belongs to / });
+        expect(within(answers).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Flag 1', 'Flag 2', 'Flag 3', 'Flag 4']);
+        expect(screen.queryByRole('img', { name: 'The mystery flag' })).not.toBeInTheDocument();
+      } else {
+        answers = screen.getByRole('list', { name: 'Which country has this flag?' });
+        // the flag's description never names the country
+        expect(screen.getByRole('img', { name: 'The mystery flag' })).toBeInTheDocument();
+      }
       if (i % 2) await user.keyboard('1');
       else await user.click(within(answers).getAllByRole('button')[0]);
       expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/Perfect!|Correct!|Not quite/);

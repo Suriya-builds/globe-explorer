@@ -34,6 +34,20 @@ export function shuffle(list, rng = Math.random) {
   return a;
 }
 
+/**
+ * Puts the countries a player hasn't been asked about recently first (in a
+ * random order), then the ones they have, oldest first. `recent` is a list of
+ * country codes, oldest first, so a long pool is worked through before any
+ * country comes back.
+ */
+export function freshFirst(pool, rng = Math.random, recent = []) {
+  if (!recent?.length) return shuffle(pool, rng);
+  const seenAt = new Map(recent.map((code, i) => [code, i]));
+  const unseen = shuffle(pool.filter((e) => !seenAt.has(e.code)), rng);
+  const seen = pool.filter((e) => seenAt.has(e.code)).sort((a, b) => seenAt.get(a.code) - seenAt.get(b.code));
+  return [...unseen, ...seen];
+}
+
 const hasFlag = (e) => Boolean(e.flag?.emoji || e.flag?.svg || e.flag?.png);
 
 /** The countries that can be asked about in a mode. */
@@ -71,7 +85,29 @@ function distractors(answer, pool, n, rng, distinct = (e) => e.code) {
 
 const option = (e, label = e.name) => ({ code: e.code, label });
 
-function makeQuestion(mode, answer, pool, rng) {
+function makeQuestion(mode, answer, pool, rng, reverse = false) {
+  if (mode === 'flags' && reverse) {
+    // The other way round: a country's name and four flags to pick from.
+    const opts = shuffle([answer, ...distractors(answer, pool, 3, rng, (e) => e.name)], rng);
+    return {
+      mode,
+      answer: answer.code,
+      reverse: true,
+      prompt: `Which flag belongs to ${answer.name}?`,
+      options: opts.map((e, i) => ({ code: e.code, label: `Flag ${i + 1}`, flag: e.flag, flagOnly: true })),
+    };
+  }
+  if (mode === 'capitals' && reverse) {
+    // The other way round: a capital city and four countries.
+    const opts = shuffle([answer, ...distractors(answer, pool, 3, rng, (e) => e.name)], rng);
+    return {
+      mode,
+      answer: answer.code,
+      reverse: true,
+      prompt: `${answer.capital[0]} is the capital of which country?`,
+      options: opts.map((e) => option(e)),
+    };
+  }
   if (mode === 'flags') {
     const opts = shuffle([answer, ...distractors(answer, pool, 3, rng, (e) => e.name)], rng);
     return { mode, answer: answer.code, prompt: 'Which country has this flag?', flag: answer.flag, options: opts.map((e) => option(e)) };
@@ -105,13 +141,20 @@ function makeQuestion(mode, answer, pool, rng) {
   };
 }
 
-/** A round of up to ROUND_LENGTH questions, each about a different country. */
-export function makeRound(mode, entries, rng = Math.random, length = ROUND_LENGTH) {
+/**
+ * A round of up to ROUND_LENGTH questions, each about a different country.
+ * Countries in `recent` (codes, oldest first) come last, so the same ones
+ * don't keep coming back. With `variety`, every third Capital Rush question
+ * and every fourth Flag Frenzy question is asked the other way round.
+ */
+export function makeRound(mode, entries, rng = Math.random, length = ROUND_LENGTH, { recent = [], variety = true } = {}) {
   const pool = quizPool(entries, mode);
   const round = [];
-  for (const answer of shuffle(pool, rng)) {
+  for (const answer of freshFirst(pool, rng, recent)) {
     if (round.length >= length) break;
-    const q = makeQuestion(mode, answer, pool, rng);
+    const n = round.length;
+    const reverse = variety && ((mode === 'capitals' && n % 3 === 2) || (mode === 'flags' && n % 4 === 3));
+    const q = makeQuestion(mode, answer, pool, rng, reverse);
     if (q && (mode === 'find' || mode === 'population' || q.options.length >= 2)) round.push({ ...q, id: `${mode}-${round.length}` });
   }
   return round;

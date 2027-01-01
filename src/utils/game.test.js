@@ -183,3 +183,46 @@ describe('mystery clue wording', () => {
     expect(mysteryClues({ name: 'Peru', region: 'Americas' }).join(' ')).toMatch(/It’s in the Americas\./);
   });
 });
+
+describe('no repeats', () => {
+  it('asks about countries the player has not seen lately first, then the oldest ones', async () => {
+    const { freshFirst } = await import('./quiz');
+    const order = freshFirst(pool, seededRng(1), ['FRA', 'DEU', 'ESP']).map((e) => e.code);
+    expect(order.slice(0, 3).sort()).toEqual(['IND', 'ITA', 'POL']);
+    expect(order.slice(3)).toEqual(['FRA', 'DEU', 'ESP']);
+    expect(freshFirst(pool, seededRng(1)).map((e) => e.code).sort()).toEqual(pool.map((e) => e.code).sort());
+  });
+
+  it('remembers what was asked for each kind, newest last, without duplicates and with a limit', async () => {
+    const { rememberAsked, RECENT_LIMIT } = await import('./game');
+    let recent = rememberAsked({}, [{ kind: 'flags', subject: 'FRA' }, { kind: 'capitals', subject: 'DEU' }, { kind: 'flags', subject: 'ESP' }]);
+    expect(recent).toEqual({ flags: ['FRA', 'ESP'], capitals: ['DEU'] });
+    recent = rememberAsked(recent, [{ kind: 'flags', subject: 'FRA' }, { kind: null, subject: 'ITA' }]);
+    expect(recent.flags).toEqual(['ESP', 'FRA']);
+    const many = Array.from({ length: RECENT_LIMIT + 10 }, (_, i) => ({ kind: 'flags', subject: `C${String(i).padStart(2, '0')}` }));
+    expect(rememberAsked({}, many).flags).toHaveLength(RECENT_LIMIT);
+  });
+
+  it('the next game of a mode starts with the countries the last one skipped', () => {
+    const six = [...pool, country('PRT', 'Portugal', { capital: ['Lisbon'], population: 10_000_000 }), country('NLD', 'Netherlands', { capital: ['Amsterdam'], population: 17_000_000 })];
+    const first = makeGame('capitals', six, seededRng(3)).slice(0, 4);
+    const recent = { capitals: first.map((q) => q.answer) };
+    const second = makeGame('capitals', six, seededRng(3), { recent });
+    const firstCodes = new Set(first.map((q) => q.answer));
+    // the four not asked last time come first
+    expect(second.slice(0, 4).every((q) => !firstCodes.has(q.answer))).toBe(true);
+  });
+
+  it('every third capital question and every fourth flag question is asked the other way round', async () => {
+    const { makeRound } = await import('./quiz');
+    const caps = makeRound('capitals', pool, seededRng(2), 6);
+    expect(caps[2].prompt).toMatch(/ is the capital of which country\?$/);
+    expect(caps[2].options.map((o) => o.label)).toContain(pool.find((e) => e.code === caps[2].answer).name);
+    expect(caps[0].prompt).toMatch(/^What is the capital of /);
+    const flags = makeRound('flags', pool, seededRng(2), 6);
+    expect(flags[3].prompt).toMatch(/^Which flag belongs to /);
+    expect(flags[3].options.every((o) => o.flagOnly && /^Flag \d$/.test(o.label))).toBe(true);
+    // Shape Shifter keeps one style: an outline and four names
+    expect(makeRound('flags', pool, seededRng(2), 6, { variety: false }).every((q) => !q.reverse)).toBe(true);
+  });
+});

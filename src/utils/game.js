@@ -2,7 +2,7 @@
  * The game: five modes, each a run of rounds that score points.
  * Pure functions only (pass an rng so tests can repeat a game).
  */
-import { makeRound, quizPool, seededRng, shuffle } from './quiz';
+import { freshFirst, makeRound, quizPool, seededRng } from './quiz';
 import { formatArea, formatList, formatPopulationWords } from './format';
 
 export const MAX_SCORE = 10_000;
@@ -205,10 +205,10 @@ function silhouettePool(entries, shapes) {
   return known(entries).filter((e) => shapes?.has?.(e.code) && e.area >= 15_000);
 }
 
-function silhouetteQuestions(entries, shapes, rng, n) {
+function silhouetteQuestions(entries, shapes, rng, n, recent) {
   const pool = silhouettePool(entries, shapes);
   // Flag questions give four names from the same region; swap the flag for the outline.
-  return makeRound('flags', pool, rng, n).map((q) => ({
+  return makeRound('flags', pool, rng, n, { recent, variety: false }).map((q) => ({
     id: q.id.replace('flags', 'silhouette'),
     mode: 'silhouette',
     answer: q.answer,
@@ -233,8 +233,8 @@ const STATS = {
 };
 
 /** A chain: country A is shown with its number; is B higher or lower? Then B becomes A. */
-function higherLowerQuestions(entries, rng, n) {
-  const pool = shuffle(known(entries).filter((e) => e.area > 0), rng);
+function higherLowerQuestions(entries, rng, n, recent) {
+  const pool = freshFirst(known(entries).filter((e) => e.area > 0), rng, recent);
   const out = [];
   let a = pool[0];
   for (const b of pool.slice(1)) {
@@ -265,26 +265,26 @@ function higherLowerQuestions(entries, rng, n) {
   return out;
 }
 
-function mysteryQuestions(entries, rng, n) {
+function mysteryQuestions(entries, rng, n, recent) {
   const pool = quizPool(entries, 'find').filter((e) => e.region && e.languages?.length && e.capital?.[0] && e.area > 0);
-  return shuffle(pool, rng)
+  return freshFirst(pool, rng, recent)
     .slice(0, n)
     .map((e, i) => ({ id: `mystery-${i}`, mode: 'mystery', answer: e.code, prompt: 'Which country is this?', clues: mysteryClues(e), options: [] }));
 }
 
-function questionsOf(kind, entries, rng, n, shapes) {
+function questionsOf(kind, entries, rng, n, shapes, recent = []) {
   switch (kind) {
     case 'pinpoint':
-      return makeRound('find', entries, rng, n).map((q) => ({ ...q, mode: 'pinpoint' }));
+      return makeRound('find', entries, rng, n, { recent }).map((q) => ({ ...q, mode: 'pinpoint' }));
     case 'mystery':
-      return mysteryQuestions(entries, rng, n);
+      return mysteryQuestions(entries, rng, n, recent);
     case 'silhouette':
-      return silhouetteQuestions(entries, shapes, rng, n);
+      return silhouetteQuestions(entries, shapes, rng, n, recent);
     case 'higherlower':
-      return higherLowerQuestions(entries, rng, n);
+      return higherLowerQuestions(entries, rng, n, recent);
     case 'flags':
     case 'capitals':
-      return makeRound(kind, entries, rng, n);
+      return makeRound(kind, entries, rng, n, { recent });
     default:
       return [];
   }
@@ -292,15 +292,37 @@ function questionsOf(kind, entries, rng, n, shapes) {
 
 const DAILY_KINDS = ['pinpoint', 'flags', 'silhouette', 'capitals', 'higherlower', 'mystery'];
 
+/** How many recently asked countries are remembered for each kind of question. */
+export const RECENT_LIMIT = 120;
+
+/**
+ * Adds the countries asked about in a game to the player's recent list for
+ * each kind of question (oldest first, at most RECENT_LIMIT each), so the
+ * next games ask about others first.
+ */
+export function rememberAsked(recent = {}, results = []) {
+  const next = { ...recent };
+  for (const r of results) {
+    const kind = r.kind;
+    const code = r.subject ?? r.answer;
+    if (!kind || !code) continue;
+    const list = (next[kind] ?? []).filter((c) => c !== code);
+    list.push(code);
+    next[kind] = list.slice(-RECENT_LIMIT);
+  }
+  return next;
+}
+
 /**
  * Builds the questions for a game. `shapes` (a Map or Set of country codes
  * with an outline) is needed for Shape Shifter; `today` (YYYY-MM-DD) seeds
- * the daily trip so everyone gets the same one.
+ * the daily trip so everyone gets the same one; `recent` (from rememberAsked)
+ * puts countries the player saw lately at the back of the queue.
  */
-export function makeGame(mode, entries, rng = Math.random, { shapes, today } = {}) {
+export function makeGame(mode, entries, rng = Math.random, { shapes, today, recent = {} } = {}) {
   const cfg = GAME_MODES[mode];
   if (!cfg) return [];
-  if (cfg.blitz) return questionsOf('pinpoint', entries, rng, 80).map((q, i) => ({ ...q, id: `blitz-${i}` }));
+  if (cfg.blitz) return questionsOf('pinpoint', entries, rng, 80, shapes, recent.pinpoint).map((q, i) => ({ ...q, id: `blitz-${i}` }));
   if (cfg.daily) {
     const dayRng = seededRng(hashString(today ?? dateKey(Date.now())));
     const used = new Set();
@@ -313,5 +335,5 @@ export function makeGame(mode, entries, rng = Math.random, { shapes, today } = {
     }
     return out;
   }
-  return questionsOf(mode, entries, rng, cfg.rounds, shapes);
+  return questionsOf(mode, entries, rng, cfg.rounds, shapes, recent[mode]);
 }

@@ -11,11 +11,13 @@ import {
   makeGame,
   questionSeconds,
   streakBonus,
+  rememberAsked,
 } from '../utils/game';
 import { award, cleanProfile, levelOf } from '../utils/profile';
 import { buySkin, equipSkin } from '../utils/shop';
 
 const BEST_KEY = 'globe-explorer:best';
+const RECENT_KEY = 'globe-explorer:recent';
 const PROFILE_KEY = 'globe-explorer:profile';
 
 function readJson(key) {
@@ -62,6 +64,7 @@ function finish(state) {
   });
   return {
     ...state,
+    recent: rememberAsked(state.recent, state.results),
     phase: 'summary',
     newBest: total > prev,
     best: { ...state.best, [state.mode]: Math.max(prev, total) },
@@ -78,6 +81,7 @@ function reducer(state, action) {
         ...fresh,
         best: state.best,
         profile: state.profile,
+        recent: state.recent,
         phase: 'playing',
         mode: action.mode,
         questions: action.questions,
@@ -109,7 +113,8 @@ function reducer(state, action) {
     case 'end':
       return state.phase === 'playing' ? finish(state) : state;
     case 'quit':
-      return { ...fresh, best: state.best, profile: state.profile };
+      // Rounds already played still count as asked.
+      return { ...fresh, best: state.best, profile: state.profile, recent: state.phase === 'summary' ? state.recent : rememberAsked(state.recent, state.results) };
     case 'buy':
       return { ...state, profile: buySkin(state.profile, action.id).profile };
     case 'equip':
@@ -119,9 +124,24 @@ function reducer(state, action) {
   }
 }
 
+/** Stored recent lists: only arrays of country codes survive. */
+function cleanRecent(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [kind, list] of Object.entries(raw)) {
+    if (Array.isArray(list)) out[kind] = list.filter((c) => typeof c === 'string' && /^[A-Z]{3}$/.test(c));
+  }
+  return out;
+}
+
 function init() {
   const best = readJson(BEST_KEY);
-  return { ...fresh, best: best && typeof best === 'object' ? best : {}, profile: cleanProfile(readJson(PROFILE_KEY)) };
+  return {
+    ...fresh,
+    best: best && typeof best === 'object' ? best : {},
+    profile: cleanProfile(readJson(PROFILE_KEY)),
+    recent: cleanRecent(readJson(RECENT_KEY)),
+  };
 }
 
 /**
@@ -135,6 +155,7 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
 
   useEffect(() => writeJson(BEST_KEY, state.best), [state.best]);
   useEffect(() => writeJson(PROFILE_KEY, state.profile), [state.profile]);
+  useEffect(() => writeJson(RECENT_KEY, state.recent), [state.recent]);
 
   const question = state.phase === 'playing' || state.phase === 'reveal' ? state.questions[state.index] : null;
   const cfg = state.mode ? GAME_MODES[state.mode] : null;
@@ -146,9 +167,9 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
     (mode) => {
       const t = now();
       const today = dateKey(t);
-      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today }), now: t });
+      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today, recent: state.recent }), now: t });
     },
-    [entries, rng, now, shapes],
+    [entries, rng, now, shapes, state.recent],
   );
 
   const answer = useCallback(
