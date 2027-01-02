@@ -81,7 +81,7 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
                       ? 'Fly round the world, continent by continent. Six stamps to collect.'
                       : `Next stop: ${tour.current?.name}, leg ${tour.current?.legs.find((l) => l.state === 'open')?.number ?? 1} of 5.`}
             </p>
-            <button type="button" className="btn-game btn-game--go" onClick={onTour} disabled={!ready}>
+            <button type="button" className="btn-game btn-game--go" onClick={onTour} disabled={!ready || !globeOk}>
               {tour.done === 0 && tour.stars === 0 ? 'Start the tour' : 'Open the tour'}
             </button>
           </div>
