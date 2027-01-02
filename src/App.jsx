@@ -217,8 +217,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const looks = tried ? { ...game.profile.equipped, [tried.slot]: tried.id } : game.profile.equipped;
 
   let globeArea;
-  if (!webglOk && inGame) {
-    // The question cards need the space; the menu already says which games need 3D.
+  if (!webglOk && (inGame || screen === 'menu')) {
+    // The question cards need the space, and the menu already says which games need 3D.
     globeArea = null;
   } else if (!webglOk) {
     globeArea = (
@@ -270,16 +270,16 @@ export default function App({ gameOptions = NO_OPTIONS }) {
       {usesSnapshot() ? (
         <>
           Data: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>{' '}
-          (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>), population est. {SNAPSHOT_POPULATION_YEAR} ·
+          (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>), population est. {SNAPSHOT_POPULATION_YEAR} ·{' '}
         </>
       ) : (
         <>
-          Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
+          Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·{' '}
         </>
       )}
       Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
       Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
-      Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·
+      Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·{' '}
       {usesSnapshot() && (
         <>
           Flags: <a href="https://github.com/catamphetamine/country-flag-icons" target="_blank" rel="noopener noreferrer">country-flag-icons</a> ·{' '}

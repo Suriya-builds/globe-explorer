@@ -170,7 +170,8 @@ describe('App', () => {
     webgl.isWebGLAvailable.mockReturnValue(false);
     mockNetwork();
     render(<App />);
-    expect(screen.getByRole('heading', { name: /3D isn’t available/ })).toBeInTheDocument();
+    // the menu marks the map games instead of covering its cards with the big "no 3D" box
+    expect(screen.queryByRole('heading', { name: /3D isn’t available/ })).not.toBeInTheDocument();
     expect(screen.queryByTestId('globe')).not.toBeInTheDocument();
     // the map games are switched off; the quiz games still work
     const modes = within(screen.getByRole('list', { name: 'Game modes' }));
@@ -182,6 +183,7 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: /3D isn’t available/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quit game' }));
     await user.click(screen.getByRole('button', { name: 'Explore the globe' }));
+    expect(screen.getByRole('heading', { name: /3D isn’t available/ })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Auto-rotate' })).toBeDisabled();
     const input = screen.getByRole('combobox');
     await waitFor(() => expect(input).toBeEnabled());

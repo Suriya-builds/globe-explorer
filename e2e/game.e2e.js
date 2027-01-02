@@ -118,11 +118,15 @@ test('without WebGL the site says so and the quiz games still work', async ({ pa
     };
   });
   await openMenu(page);
-  await expect(page.getByRole('heading', { name: /3D isn’t available/ })).toBeVisible();
+  // the menu marks the map games rather than covering its cards with the no-3D box
+  await expect(page.getByRole('heading', { name: /3D isn’t available/ })).toHaveCount(0);
   await expect(modeButton(page, /Pinpoint/)).toBeDisabled();
+  await expect(modeButton(page, /Pinpoint/)).toContainText('Needs the 3D globe');
   await modeButton(page, /Flag Frenzy/).click();
-  // the no-3D card steps aside during the game
   await expect(page.getByRole('heading', { name: /3D isn’t available/ })).toHaveCount(0);
   await answerFirstAndContinue(page);
   await expect(page.getByRole('group', { name: 'Game status' })).toContainText('Round 2/10');
+  await page.getByRole('button', { name: 'Quit game' }).click();
+  await page.getByRole('button', { name: 'Explore the globe' }).click();
+  await expect(page.getByRole('heading', { name: /3D isn’t available/ })).toBeVisible();
 });
