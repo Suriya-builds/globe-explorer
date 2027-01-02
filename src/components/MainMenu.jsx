@@ -1,20 +1,36 @@
+import { useEffect, useRef } from 'react';
 import { GAME_MODES, MAX_SCORE, MODE_ORDER, dateKey } from '../utils/game';
 import { formatNumber } from '../utils/format';
 import { LevelBar } from './Passport';
 import { Coins } from './Shop';
+import ModeIcon from './ModeIcon';
 
 const metaOf = (m) => (m.blitz ? '60 seconds, no limit' : `${m.rounds} rounds, ${m.seconds}s each`);
 
 /** The home screen: today's trip, the games, the passport, or just exploring. */
-export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, onAtlas, tour, onTour, challenge = null, now = Date.now }) {
+export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, onAtlas, tour, onTour, challenge = null, footer = null, onScrolled, now = Date.now }) {
   // Without a 3D globe the map games can't be played, so Play starts Flag Frenzy.
   const first = globeOk ? 'pinpoint' : 'flags';
   const today = dateKey(now());
   const doneToday = daily?.last === today;
   const dayLabel = new Date(now()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  // Once the menu scrolls, App fades a dark band in under the top bar (.menu-band).
+  const scrolled = useRef(false);
+  const report = useRef(onScrolled);
+  useEffect(() => {
+    report.current = onScrolled;
+  });
+  useEffect(() => () => report.current?.(false), []);
+  const onScroll = (e) => {
+    const now = e.currentTarget.scrollTop > 8;
+    if (now !== scrolled.current) {
+      scrolled.current = now;
+      report.current?.(now);
+    }
+  };
 
   return (
-    <section className="menu" aria-labelledby="menu-title">
+    <section className="menu" aria-labelledby="menu-title" onScroll={onScroll}>
       <div className="menu__top">
         <div className="menu__hero">
           <h2 id="menu-title" className="menu__title">
@@ -31,8 +47,11 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
           </div>
         </div>
 
-        <aside className="player" aria-label="Your level">
-          <LevelBar level={level} compact />
+        <aside className="player" aria-label="Your level and coins">
+          <div className="player__top">
+            <LevelBar level={level} compact />
+            <Coins coins={coins} className="coins--cover" />
+          </div>
           <div className="player__row">
             <button type="button" className="player__passport" onClick={onPassport} aria-label="My passport">
               Passport
@@ -41,7 +60,7 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
               Atlas
             </button>
             <button type="button" className="player__passport player__shop" onClick={onShop}>
-              Shop <Coins coins={coins} className="coins--pill" />
+              Shop
             </button>
           </div>
         </aside>
@@ -105,9 +124,7 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
           return (
             <li key={key}>
               <button type="button" className={`mode mode--${m.color}`} onClick={() => onPlay(key)} disabled={!ready || off}>
-                <span className="mode__icon" aria-hidden="true">
-                  {m.icon}
-                </span>
+                <ModeIcon mode={key} className="mode__icon" />
                 <span className="mode__name">{m.label}</span>
                 <span className="mode__blurb">{m.blurb}</span>
                 <span className="mode__meta">{off ? 'Needs the 3D globe' : metaOf(m)}</span>
@@ -117,6 +134,7 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
           );
         })}
       </ul>
+      {footer}
     </section>
   );
 }

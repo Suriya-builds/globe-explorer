@@ -71,7 +71,7 @@ export default function Atlas({ mastery, entries, onOpen, onClose, now = Date.no
             onClick={() => setTab(c.id)}
             aria-label={`${c.name}: ${c.mastered} of ${c.total} mastered`}
           >
-            {c.icon} {c.mastered}/{c.total}
+            {c.name} <span className="atlas__tab-count">{c.mastered}/{c.total}</span>
           </button>
         ))}
       </div>

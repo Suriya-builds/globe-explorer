@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getFeatureCenter, getFeatureCode, getFeatureName } from './countryCodes';
 import { buildCountryIndex } from './countryIndex';
-import { formatArea, formatCompact, formatCurrencies, formatList, formatNumber } from './format';
+import { formatArea, formatCompact, formatCurrencies, formatList, formatNumber, shortText } from './format';
 import { normalize, searchCountries } from './search';
 import { countryColor, legendFor, populationColor, regionColor, REGION_COLORS, UNKNOWN_COLOR, withAlpha } from './colors';
 import { countryLabelHtml, escapeHtml } from './html';
@@ -204,5 +204,20 @@ describe('sourceLine', () => {
     const { sourceLine } = await import('./dataInfo');
     expect(sourceLine({ updated: '2026-09-11' })).toBe('Facts: The World Factbook, as of 11 September 2026. Population: REST Countries, live.');
     expect(sourceLine(null)).toBe('Population: REST Countries, live.');
+  });
+});
+
+describe('shortText', () => {
+  it('keeps short text as it is', () => {
+    expect(shortText('Named after a river.')).toBe('Named after a river.');
+  });
+  it('keeps whole sentences that fit', () => {
+    const text = `${'A'.repeat(80)}. ${'B'.repeat(60)}. ${'C'.repeat(80)}.`;
+    expect(shortText(text, 170)).toBe(`${'A'.repeat(80)}. ${'B'.repeat(60)}.`);
+  });
+  it('cuts one long sentence at a word with an ellipsis', () => {
+    const out = shortText('word '.repeat(60), 100);
+    expect(out.length).toBeLessThanOrEqual(101);
+    expect(out.endsWith('word…')).toBe(true);
   });
 });

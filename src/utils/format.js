@@ -51,3 +51,25 @@ export function ordinal(n) {
   if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
   return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
 }
+
+/**
+ * A short version of a long fact for the round card: whole sentences up to
+ * about `max` characters, or the first sentence cut at a word with "…".
+ */
+export function shortText(text, max = 170) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const sentences = clean.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [clean];
+  let out = '';
+  for (const s of sentences) {
+    if ((out + s).trim().length > max) break;
+    out += s;
+  }
+  out = out.trim();
+  if (out) return out;
+  const cut = clean.slice(0, max);
+  // Prefer ending at a clause (after ";" or ":"), then at a word.
+  const clause = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(': '));
+  const end = clause >= max * 0.5 ? clause : Math.max(cut.lastIndexOf(' '), max * 0.6);
+  return `${cut.slice(0, end).replace(/[,;:\s]+$/, '')}…`;
+}

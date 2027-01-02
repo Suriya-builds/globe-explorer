@@ -47,7 +47,7 @@ test('a full Flag Frenzy game ends at no more than 10,000, pays coins, and a ref
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: new RegExp(`^Shop ${saved.coins} coins`) })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Your level and coins' })).toContainText(`${saved.coins} coins`);
   await page.getByRole('button', { name: 'My passport' }).click();
   await expect(page.getByRole('list', { name: 'Stamps' })).toContainText('Stamped');
 });

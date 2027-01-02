@@ -43,6 +43,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const [webglOk] = useState(isWebGLAvailable);
 
   const [screen, setScreen] = useState('menu');
+  const [menuScrolled, setMenuScrolled] = useState(false);
   // A skin being tried on in the shop; it shows only while the shop is open.
   const [preview, setPreview] = useState(null);
   const [colorMode, setColorMode] = useState('satellite');
@@ -251,6 +252,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
             width={width}
             height={height}
             showLabels={!inGame}
+            thinClouds={inGame}
             globeSkin={looks.globe}
             pinSkin={looks.pin}
             journey={journey}
@@ -263,6 +265,29 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   }
 
   const showMenu = screen === 'menu' || gameGone;
+  const credits = (
+    <footer className="credits">
+      {usesSnapshot() ? (
+        <>
+          Data: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>{' '}
+          (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>), population est. {SNAPSHOT_POPULATION_YEAR} ·
+        </>
+      ) : (
+        <>
+          Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
+        </>
+      )}
+      Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
+      Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
+      Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·
+      {usesSnapshot() && (
+        <>
+          Flags: <a href="https://github.com/catamphetamine/country-flag-icons" target="_blank" rel="noopener noreferrer">country-flag-icons</a> ·{' '}
+        </>
+      )}
+      Fonts: Lilita One, Nunito (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">OFL</a>)
+    </footer>
+  );
   const passport = screen === 'passport';
 
   return (
@@ -272,6 +297,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
         {globeArea}
       </main>
 
+      {showMenu && <div className={`menu-band${menuScrolled ? ' is-on' : ''}`} aria-hidden="true" />}
       {!inGame && (
         <header className="topbar">
           <button type="button" className="brand" onClick={toMenu} aria-label="Globe Explorer home">
@@ -314,6 +340,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           tour={tour}
           onTour={openTour}
           now={gameOptions.now}
+          footer={credits}
+          onScrolled={setMenuScrolled}
           challenge={
             incoming && (
               <IncomingChallenge
@@ -376,29 +404,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
         />
       )}
 
-      {!inGame && (
-        <footer className="credits">
-          {usesSnapshot() ? (
-            <>
-              Data: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>{' '}
-              (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>), population est. {SNAPSHOT_POPULATION_YEAR} ·
-            </>
-          ) : (
-            <>
-              Data: <a href="https://restcountries.com" target="_blank" rel="noopener noreferrer">REST Countries</a> ·
-            </>
-          )}
-          Facts: <a href="https://www.cia.gov/the-world-factbook/" target="_blank" rel="noopener noreferrer">World Factbook</a> ·
-          Earth: <a href="https://visibleearth.nasa.gov" target="_blank" rel="noopener noreferrer">NASA</a> ·
-          Shapes: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> ·
-          {usesSnapshot() && (
-            <>
-              Flags: <a href="https://github.com/catamphetamine/country-flag-icons" target="_blank" rel="noopener noreferrer">country-flag-icons</a> ·{' '}
-            </>
-          )}
-          Fonts: Lilita One, Nunito (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">OFL</a>)
-        </footer>
-      )}
+      {!inGame && !showMenu && screen === 'explore' && credits}
     </div>
   );
 }

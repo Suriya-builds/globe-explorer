@@ -215,7 +215,7 @@ report events back (`onSelect`, `onHover`), so data flows one way.
 
 ## Tests
 
-226 unit and feature tests in 12 files, plus 16 browser tests.
+229 unit and feature tests in 15 files, plus 16 browser tests.
 
 Unit and feature tests use [Vitest](https://vitest.dev) and
 [Testing Library](https://testing-library.com). jsdom (the fake browser tests

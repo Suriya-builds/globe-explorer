@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Flag from './Flag';
 import Silhouette from './Silhouette';
+import ModeIcon from './ModeIcon';
 import Confetti from './Confetti';
 import { LevelBar, Stamp } from './Passport';
 import { useArticle } from '../hooks/useArticle';
 import { rankFacts } from '../utils/facts';
 import { GAME_MODES, KINDS, MAX_SCORE, grade, roundMax } from '../utils/game';
 import { STAMPS } from '../utils/profile';
-import { formatArea, formatNumber, formatPopulationWords } from '../utils/format';
+import { formatArea, formatNumber, formatPopulationWords, shortText } from '../utils/format';
 import { play } from '../utils/sound';
 import { CONTINENTS, CONTINENT_BY_ID, LEGS, PASS_SCORE } from '../utils/tour';
 import { SKIN_BY_ID } from '../utils/shop';
@@ -80,7 +81,7 @@ export default function GameScreen({ game, index, entries, outlines, onLearn, on
 
       <div className="hud" role="group" aria-label="Game status">
         <div className={`hud__mode mode--${game.cfg.color}`}>
-          <span aria-hidden="true">{game.cfg.icon}</span>
+          <ModeIcon mode={game.mode} className="hud__icon" />
           <span className="hud__label">{game.title || game.cfg.label}</span>
           <span className="hud__value">{blitz ? `Found ${found}` : `Round ${game.index + 1}/${game.total}`}</span>
         </div>
@@ -282,7 +283,7 @@ function RoundResult({ game, q, index, entries, name, onLearn }) {
       {r.capped && <p className="result__streak">🏆 You’ve reached the 10,000 top score for this game.</p>}
       {fact && (
         <p className="result__fact">
-          <strong>{fact.lead}:</strong> {fact.text}
+          <strong>{fact.lead}:</strong> {shortText(fact.text)}
         </p>
       )}
       <div className="result__actions">

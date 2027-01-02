@@ -68,6 +68,11 @@ describe('mystery clues', () => {
   it('hide the country name and words built on it', () => {
     expect(redact('The Indian Ocean is near India.', { name: 'India' })).toBe('The ▇▇▇ Ocean is near ▇▇▇.');
     expect(redact('Ordinary text', { name: 'Chad' })).toBe('Ordinary text');
+    // "People's" in an official name must not blank out the word "people" in a clue
+    const dprk = { name: 'North Korea', officialName: "Democratic People's Republic of Korea" };
+    expect(redact('About 25.7 million people live here.', dprk)).toBe('About 25.7 million people live here.');
+    expect(redact('People here speak Korean.', dprk)).toBe('People here speak ▇▇▇.');
+    expect(redact('It’s in South-eastern Asia.', { name: 'South Korea' })).toBe('It’s in South-eastern Asia.');
   });
 
   it('never give the country away through its language', () => {

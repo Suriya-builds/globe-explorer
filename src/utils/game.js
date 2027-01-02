@@ -191,13 +191,17 @@ export function grade(total) {
   return { letter: 'D', line: 'Every explorer starts somewhere. Go again!' };
 }
 
+// Words inside official names that say nothing about which country it is. Hiding them
+// would blank out ordinary clue words ("people", "South-eastern Asia", "Arabic").
+const GENERIC_NAME_WORDS = /^(the|and|of|republic|kingdom|state|states|islands?|united|democratic|people|federal|federation|federative|commonwealth|socialist|islamic|arab|union|central|north|south|east|west|northern|southern|eastern|western|new|great|grand|principality|sovereign|independent|plurinational|bolivarian|oriental|cooperative|hashemite|territory|special|administrative|region)$/i;
+
 /** Hides the country's name (and words built on it, like "Indian") in a clue. */
 export function redact(text, entry) {
   const names = [entry.name, entry.officialName].filter(Boolean);
   let out = text;
   for (const name of names) {
     for (const word of name.split(/[\s,()'-]+/)) {
-      if (word.length < 4 || /^(the|and|of|republic|kingdom|state|states|islands?|united|democratic|people's)$/i.test(word)) continue;
+      if (word.length < 4 || GENERIC_NAME_WORDS.test(word)) continue;
       const stem = word.slice(0, Math.max(4, word.length - 2)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       out = out.replace(new RegExp(`\\b${stem}\\p{L}*`, 'giu'), '▇▇▇');
     }

@@ -113,6 +113,7 @@ export default function GlobeView({
   journey = null,
   highlight = null,
   mastery = null,
+  thinClouds = false,
 }) {
   const style = GLOBE_STYLES[globeSkin] ?? GLOBE_STYLES['globe-classic'];
   const pin = PIN_STYLES[pinSkin] ?? PIN_STYLES['pin-sun'];
@@ -161,13 +162,14 @@ export default function GlobeView({
     };
   }, [reducedMotion]);
 
-  // Thinner clouds on the styled globes, none on Neon.
+  // Thinner clouds on the styled globes, none on Neon, thin in games.
   useEffect(() => {
     const clouds = cloudsRef.current;
     if (!clouds) return;
     clouds.visible = style.clouds > 0;
-    clouds.material.opacity = style.clouds;
-  }, [style, reducedMotion]);
+    // In games the clouds thin out, so borders and small countries stay easy to see.
+    clouds.material.opacity = style.clouds * (thinClouds ? 0.35 : 1);
+  }, [style, reducedMotion, thinClouds]);
 
   // Smooth handling: the globe glides to a stop after a drag (damping), turns
   // a little slower per pixel and zooms in gentler steps. Phones with very

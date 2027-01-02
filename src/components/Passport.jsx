@@ -1,4 +1,5 @@
 import { GAME_MODES, MODE_ORDER } from '../utils/game';
+import ModeIcon from './ModeIcon';
 import { STAMPS, levelOf } from '../utils/profile';
 import { formatNumber } from '../utils/format';
 
@@ -71,7 +72,7 @@ export default function Passport({ profile, best, onClose }) {
       <ul className="bests" aria-label="Best scores">
         {[...MODE_ORDER, 'daily'].map((key) => (
           <li key={key}>
-            <span aria-hidden="true">{GAME_MODES[key].icon}</span>
+            <ModeIcon mode={key} className="bests__icon" />
             <span className="bests__name">{GAME_MODES[key].label}</span>
             <strong>{best[key] ? formatNumber(best[key]) : '–'}</strong>
           </li>
