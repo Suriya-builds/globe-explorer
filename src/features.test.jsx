@@ -310,8 +310,8 @@ describe('game', () => {
     await user.click(within(shop).getByRole('button', { name: 'Buy Old atlas for 200 coins' }));
     expect(shop).toHaveTextContent('200 coins');
     expect(within(shop).getByRole('status')).toHaveTextContent('Old atlas is on! You’ll see it on the globe on the menu and in every game.');
-    expect(globeCalls.lastProps.globeMaterial.color.getHexString()).toBe('f0c27a');
-    expect(globeCalls.lastProps.globeMaterial.specularMap).toBeNull();
+    // Old atlas is a drawn parchment map (test pages can't draw it, so only its glow is checked here)
+    expect(globeCalls.lastProps.atmosphereColor).toBe('#ffd58a');
 
     await user.click(within(shop).getByRole('button', { name: 'Buy Tropical for 150 coins' }));
     expect(document.querySelector('.app')).toHaveAttribute('data-card', 'card-tropical');

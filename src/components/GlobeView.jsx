@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
-import { Color, Mesh, MeshPhongMaterial, SRGBColorSpace, SphereGeometry, TextureLoader } from 'three';
+import { CanvasTexture, Color, Mesh, MeshPhongMaterial, NearestFilter, SRGBColorSpace, SphereGeometry, TextureLoader } from 'three';
+import { paintGlobe } from '../utils/drawnGlobes';
 import { getFeatureCode, getFeatureName } from '../utils/countryCodes';
 import { countryColor, HOVER_COLOR, QUIZ_RIGHT_COLOR, QUIZ_WRONG_COLOR, SELECTED_COLOR, withAlpha } from '../utils/colors';
 import { countryLabelHtml } from '../utils/html';
@@ -24,8 +25,48 @@ function loadTexture(url, color = false) {
   return textureCache.get(url);
 }
 
+// Drawn maps are big, so only the two most recent stay in memory.
+const drawnCache = new Map();
+function drawnTexture(style, features) {
+  const key = style.drawn;
+  if (drawnCache.has(key)) return drawnCache.get(key);
+  const canvas = paintGlobe(key, features, { width: 2048 });
+  if (!canvas) return null;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  if (style.sharp) {
+    texture.magFilter = NearestFilter;
+    texture.minFilter = NearestFilter;
+    texture.generateMipmaps = false;
+  }
+  texture.anisotropy = 4;
+  drawnCache.set(key, texture);
+  while (drawnCache.size > 2) {
+    const [oldKey, old] = drawnCache.entries().next().value;
+    drawnCache.delete(oldKey);
+    old?.dispose?.();
+  }
+  return texture;
+}
+
 /** Dresses the globe's material in a style from GLOBE_STYLES. */
-function applyGlobeStyle(material, style) {
+function applyGlobeStyle(material, style, features) {
+  if (style.drawn) {
+    const map = drawnTexture(style, features);
+    if (map) {
+      // a drawn map: no relief, flat cartoon colours that stay bright on the night side
+      material.map = map;
+      material.bumpMap = null;
+      material.specularMap = null;
+      material.specular = new Color(style.shine ? '#3a3a3a' : '#000000');
+      material.color = new Color('#ffffff');
+      material.emissiveMap = map;
+      material.emissive = new Color('#ffffff').multiplyScalar(style.lit ?? 0.4);
+      material.needsUpdate = true;
+      return;
+    }
+    style = { image: 'day', tint: '#ffffff', shine: true }; // no canvas: the photo instead
+  }
   material.map = loadTexture(EARTH_TEXTURES[style.image] ?? EARTH_TEXTURES.day, true);
   material.bumpMap = style.image === 'day' ? loadTexture(EARTH_TEXTURES.bump) : null;
   material.bumpScale = 6;
@@ -81,7 +122,7 @@ export default function GlobeView({
   // One Phong material for the whole life of the globe; the chosen style's
   // photo, relief, ocean glint and tint are put on it (see applyGlobeStyle).
   const [globeMaterial] = useState(() => new MeshPhongMaterial({ shininess: 14 }));
-  useEffect(() => applyGlobeStyle(globeMaterial, style), [globeMaterial, style]);
+  useEffect(() => applyGlobeStyle(globeMaterial, style, features), [globeMaterial, style, features]);
   useEffect(() => () => globeMaterial.dispose?.(), [globeMaterial]);
 
   // Start a little above India, slightly zoomed out.

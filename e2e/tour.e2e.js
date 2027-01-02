@@ -21,7 +21,8 @@ test('World Tour: the route shows on the 3D globe, and a fresh player starts in 
   await expect(page.getByRole('group', { name: 'Game status' })).toContainText('Round 1/6');
 });
 
-test('World Tour: passing the last leg stamps Europe, gives the Alpine globe, and Africa opens the next day', async ({ page }) => {
+test('World Tour: passing the last leg stamps Europe, gives the Comic pop globe, and Africa opens the next day', async ({ page }) => {
+  test.setTimeout(200_000); // a whole leg, then painting the new globe, with 3D drawn in software
   // legs 1, 3, 4 and 5 already passed; leg 2 (capitals) is the one left
   await openMenu(page, {
     profile: { xp: 500, coins: 0, tour: { legs: { 'europe-1': passed(), 'europe-3': passed(), 'europe-4': passed(), 'europe-5': passed() }, done: {} } },
@@ -38,7 +39,7 @@ test('World Tour: passing the last leg stamps Europe, gives the Alpine globe, an
   await expect(result).toBeVisible();
   await expect(result.getByLabel(/of 3 stars/)).toHaveAttribute('aria-label', /^[23] of 3 stars$/);
   await expect(result).toContainText('Europe stamped!');
-  await expect(result).toContainText('a new globe: Alpine');
+  await expect(result).toContainText('a new globe: Comic pop');
   await expect(result).toContainText('Your visa for Africa comes through tomorrow.');
   await expect(page.getByRole('list', { name: 'New stamps' })).toContainText('Europe');
 
@@ -51,8 +52,8 @@ test('World Tour: passing the last leg stamps Europe, gives the Alpine globe, an
   // the prize is saved and ready to use in the shop
   await page.reload();
   await page.getByRole('button', { name: /^Shop/ }).click();
-  await expect(page.getByRole('button', { name: 'Use Alpine' })).toBeVisible();
-  await page.getByRole('button', { name: 'Use Alpine' }).click();
+  await expect(page.getByRole('button', { name: 'Use Comic pop' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use Comic pop' }).click();
   await expect(page.getByRole('region', { name: 'Skin shop' })).toContainText('✓ In use');
 });
 

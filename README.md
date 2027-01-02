@@ -28,7 +28,7 @@ the free **REST Countries** API.
   hop, Map room, Shapes and sizes, and a mixed Border crossing. Score 5,000 to
   pass a leg (stars at 5,000, 7,000 and 8,500). Finishing a continent stamps
   the passport, gives 100 coins and a globe style you can only earn there
-  (Alpine, Savanna, Jade, Coral reef, Rainforest, Maple); the next continent's
+  (Comic pop, Safari sunset, Jade, Coral reef, Rainforest, Stained glass); the next continent's
   visa comes through the following day, so the whole tour takes at least six
   days. Finishing all six makes you a World Explorer, with a golden globe. The
   route shows on the globe: flown legs in gold, the next flight dashed
@@ -48,9 +48,11 @@ the free **REST Countries** API.
   some questions the other way round (a capital, pick the country; a name,
   pick the flag)
 - Coins from every game (score, best streak, the daily trip, new stamps) and a
-  skin shop to spend them in: globe styles (Old atlas, City lights, Ice age,
-  Neon grid, Lava world), pin and trail colours, card frames and sky
-  backdrops. Try any skin on the real globe before buying it. Coins only buy
+  skin shop to spend them in: globe styles, answer markers (the ring and arc
+  in map games), card frames and sky backdrops. Most globe styles are drawn
+  maps painted in the browser from the country shapes, not tinted photos:
+  Old atlas, Snowball, Lava world, Toon world, Candy land, Blueprint,
+  Chalkboard and Pixel world, plus City lights and Neon grid. Try any skin on the real globe before buying it. Coins only buy
   looks and stay in the browser; there are no accounts and no real money
 - Smooth globe handling: it glides to a stop after a drag, zooms in gentle steps
   and eases when it flies to a country
@@ -204,7 +206,7 @@ report events back (`onSelect`, `onHover`), so data flows one way.
 
 ## Tests
 
-206 unit and feature tests in 10 files, plus 14 browser tests.
+212 unit and feature tests in 11 files, plus 14 browser tests.
 
 Unit and feature tests use [Vitest](https://vitest.dev) and
 [Testing Library](https://testing-library.com). jsdom (the fake browser tests
@@ -220,6 +222,7 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
 | `src/utils/challenge.test.js` | Challenge links: the same questions in every game, length, cleaned names and scores, junk links refused, reading the address, who won, Rival and Challenger stamps |
+| `src/utils/drawnGlobes.test.js` | Drawn globe maps: map layout, countries across the 180° line, every recipe paints every country, every drawn globe is its own style |
 | `src/utils/tour.test.js` | World Tour: continents, stars, opening legs and continents (the next day), six-day minimum, World Explorer, rewards, tour globes not for sale, every leg on the real data (six questions, right continent, no repeats) |
 | `src/utils/game.test.js` | Scoring, the real 10,000 top score, streak bonus, the shared UTC day for the daily trip, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
 | `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, coins, buying and using skins, broken stored data, country outlines |
@@ -239,7 +242,7 @@ globe, drawn in software (SwiftShader) so no graphics card is needed:
 - the timer running out, and a double tap counting once
 - tapping the real globe in Pinpoint
 - no WebGL: the site says so and the quiz games still work
-- World Tour: the route, flying a leg, passing the last leg of Europe (stamp, Alpine globe, Africa's visa the next day), the prize in the shop after a reload
+- World Tour: the route, flying a leg, passing the last leg of Europe (stamp, Comic pop globe, Africa's visa the next day), the prize in the shop after a reload
 - a friend challenge end to end: send a Capital Rush link, a friend in a fresh browser plays the same questions and sees who won
 - a phone screen (390 x 844): menu, shop and World Tour sheets under the globe, a game by touch
 

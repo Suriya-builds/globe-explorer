@@ -82,12 +82,15 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     if (result.correct || !result.guess || !index.has(result.guess)) return { [subject]: 'right' };
     return { [result.guess]: 'wrong', [subject]: 'right' };
   }, [result, index]);
+  // In the shop, trying an answer marker shows one: a ring on India and an arc from a guess in France.
+  const pinDemo = screen === 'shop' && preview ? SKIN_BY_ID.get(preview)?.slot === 'pin' : false;
   const arc = useMemo(() => {
+    if (pinDemo) return { from: { lat: 46.5, lng: 2.5 }, to: { lat: 21, lng: 78 } };
     if (!result?.guess || result.correct || !index.has(result.guess)) return null;
     const from = index.get(result.guess)?.center;
     const to = index.get(result.answer)?.center;
     return from && to ? { from, to } : null;
-  }, [result, index]);
+  }, [result, index, pinDemo]);
 
   const now = gameOptions.now ?? Date.now;
   const tour = useMemo(() => tourView(game.profile.tour, dateKey(now())), [game.profile.tour, now]);
@@ -113,6 +116,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   }, [tourContinent, entries]);
 
   const narrow = width < 700;
+  const inShop = screen === 'shop';
   const focusCode = inGame ? (game.result ? (game.result.subject ?? game.result.answer) : null) : screen === 'explore' ? selectedCode : null;
   const focusEntry = focusCode ? index.get(focusCode) : null;
   const selected = screen === 'explore' && selectedCode ? index.get(selectedCode) : null;
@@ -121,10 +125,12 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const focus = useMemo(
     () => {
       if (tourContinent) return { ...tourContinent.hub, altitude: narrow ? 3.4 : 2.3, noRing: true };
+      // the shop pulls the globe back so the sky behind it shows
+      if (inShop) return { lat: 21, lng: pinDemo ? 78 : 60, altitude: narrow ? 3.8 : 2.7, noRing: !pinDemo };
       return focusEntry?.center ? { lat: focusEntry.center.lat, lng: focusEntry.center.lng } : null;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng, tourContinent?.id, narrow],
+    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng, tourContinent?.id, narrow, inShop, pinDemo],
   );
 
   const explore = useCallback((code = null) => {
@@ -319,7 +325,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
 
       {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
       {screen === 'shop' && (
-        <Shop profile={game.profile} previewId={preview} onPreview={setPreview} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />
+        <Shop profile={game.profile} features={features} previewId={preview} onPreview={setPreview} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />
       )}
 
       {inGame && (

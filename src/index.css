@@ -422,6 +422,7 @@ h1, h2, h3 { font-weight: 400; }
 .skin.is-trying { border-color: var(--ink); background: #fff7d6; }
 .skin__swatch { width: 58px; height: 58px; border-radius: 50%; border: var(--line); box-shadow: 0 3px 0 var(--ink); }
 .skin__swatch--globe { background: radial-gradient(circle at 32% 30%, var(--c) 0 8%, transparent 9%), radial-gradient(circle at 60% 60%, var(--b) 0 22%, transparent 23%), var(--a); }
+.skin__swatch.is-sharp { image-rendering: pixelated; }
 .skin__swatch--photo { background-size: 230% 100%; background-position: 62% 45%; border-width: 4px; box-shadow: inset -8px -6px 12px rgba(0, 0, 0, 0.4), 0 3px 0 var(--ink); }
 .skin__swatch--pin { background: radial-gradient(circle, var(--a) 0 18%, var(--b) 19% 34%, var(--a) 35% 48%, var(--c) 49%); }
 .skin__swatch--card { border-radius: 10px; background: repeating-linear-gradient(-45deg, var(--a) 0 7px, var(--b) 7px 11px, var(--c) 11px 18px, var(--b) 18px 22px); }

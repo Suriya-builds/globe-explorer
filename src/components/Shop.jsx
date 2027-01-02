@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GLOBE_STYLES, SKIN_BY_ID, SKINS, SLOTS } from '../utils/shop';
 import { EARTH_TEXTURES } from '../utils/textures';
 import { formatNumber } from '../utils/format';
+import { drawnPreview } from '../utils/drawnGlobes';
 
 /** The coin count with a coin, for the menu and the shop. */
 export function Coins({ coins, className = '' }) {
@@ -26,9 +27,15 @@ const WHERE = {
 };
 
 /** A little picture of what a skin looks like; globe styles show the real Earth image. */
-function Swatch({ skin }) {
+function Swatch({ skin, features }) {
   const style = { '--a': skin.swatch[0], '--b': skin.swatch[1], '--c': skin.swatch[2] };
   const look = GLOBE_STYLES[skin.id];
+  if (look?.drawn) {
+    const url = drawnPreview(look.drawn, features);
+    if (url) style.backgroundImage = `url(${url})`;
+    style.borderColor = look.atmosphere;
+    return <span className={`skin__swatch skin__swatch--${skin.slot}${url ? ' skin__swatch--photo' : ''}${look.sharp ? ' is-sharp' : ''}`} aria-hidden="true" style={style} />;
+  }
   if (look) {
     style.backgroundImage = `url(${EARTH_TEXTURES[look.image]})`;
     if (look.preview) style.filter = look.preview;
@@ -42,7 +49,7 @@ function Swatch({ skin }) {
  * and sky. "Try" shows a skin on the real globe and page before buying; it
  * goes back when the player leaves the shop unless they buy it.
  */
-export default function Shop({ profile, previewId = null, onPreview, onBuy, onEquip, onClose }) {
+export default function Shop({ profile, previewId = null, onPreview, onBuy, onEquip, onClose, features = [] }) {
   const [news, setNews] = useState(null);
   const previewing = previewId ? SKIN_BY_ID.get(previewId) : null;
 
@@ -145,7 +152,7 @@ export default function Shop({ profile, previewId = null, onPreview, onBuy, onEq
               }
               return (
                 <li key={skin.id} className={`skin${inUse ? ' is-on' : ''}${trying ? ' is-trying' : ''}`}>
-                  <Swatch skin={skin} />
+                  <Swatch skin={skin} features={features} />
                   <span className="skin__text">
                     <span className="skin__name">{skin.name}</span>
                     <span className="skin__blurb">{skin.blurb}</span>
