@@ -81,7 +81,7 @@ export default function Atlas({ mastery, entries, onOpen, onClose, now = Date.no
           const pct = masteryPct(m);
           return (
             <li key={e.code}>
-              <button type="button" className={`atlas__row${isFound(m) ? '' : ' is-unmet'}`} onClick={() => onOpen(e.code)} aria-label={`${e.name}: ${isFound(m) ? `mastery ${pct}%` : 'not met yet'}`}>
+              <button type="button" className={`atlas__row${isFound(m) ? '' : ' is-unmet'}`} onClick={() => onOpen(e.code)} aria-label={isFound(m) ? `${e.name}: mastery ${pct}%` : `A country starting with ${e.name[0]}: not met yet`}>
                 <Flag flag={isFound(m) ? e.flag : null} name={e.name} className="atlas__flag" />
                 <span className="atlas__name">{isFound(m) ? e.name : e.name.replace(/\S/g, (ch, i) => (i === 0 ? ch : '·'))}</span>
                 <span className="atlas__bar" aria-hidden="true">

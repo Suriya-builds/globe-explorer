@@ -37,8 +37,8 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
             <button type="button" className="player__passport" onClick={onPassport} aria-label="My passport">
               Passport
             </button>
-            <button type="button" className="player__passport player__atlas" onClick={onAtlas}>
-              My atlas
+            <button type="button" className="player__passport player__atlas" onClick={onAtlas} aria-label="My atlas">
+              Atlas
             </button>
             <button type="button" className="player__passport player__shop" onClick={onShop}>
               Shop <Coins coins={coins} className="coins--pill" />
