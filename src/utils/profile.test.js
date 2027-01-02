@@ -60,8 +60,8 @@ describe('cleanProfile', () => {
     expect(cleanProfile({ xp: 'lots', played: { hack: 3, flags: 2 }, stamps: { bogus: 'x', daily: '2026-01-01' }, daily: 5 })).toEqual({
       xp: 0, played: { flags: 2 }, stamps: { daily: '2026-01-01' }, daily: { last: null, streak: 0 },
       coins: 0,
-      owned: { 'globe-classic': true, 'pin-sun': true, 'card-airmail': true },
-      equipped: { globe: 'globe-classic', pin: 'pin-sun', card: 'card-airmail' },
+      owned: { 'globe-classic': true, 'pin-sun': true, 'card-airmail': true, 'sky-night': true },
+      equipped: { globe: 'globe-classic', pin: 'pin-sun', card: 'card-airmail', sky: 'sky-night' },
     });
   });
 });
@@ -139,8 +139,8 @@ describe('coins and the skin shop', () => {
   it('cleans stored shop data: no negative or fake coins, no skins that were never bought', () => {
     const p = cleanProfile({ coins: -20, owned: { 'globe-neon': 'yes', 'card-sunset': true, hack: true }, equipped: { globe: 'globe-neon', card: 'card-sunset', pin: 'card-sunset' } });
     expect(p.coins).toBe(0);
-    expect(p.owned).toEqual({ 'globe-classic': true, 'pin-sun': true, 'card-airmail': true, 'card-sunset': true });
-    expect(p.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-sunset' });
+    expect(p.owned).toEqual({ 'globe-classic': true, 'pin-sun': true, 'card-airmail': true, 'sky-night': true, 'card-sunset': true });
+    expect(p.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-sunset', sky: 'sky-night' });
     expect(cleanProfile({ coins: 123.9 }).coins).toBe(123);
   });
 });

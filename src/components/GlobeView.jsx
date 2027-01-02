@@ -32,6 +32,9 @@ function applyGlobeStyle(material, style) {
   material.specularMap = style.shine ? loadTexture(EARTH_TEXTURES.water) : null;
   material.specular = new Color(style.shine ? '#5a6f86' : '#000000');
   material.color = new Color(style.tint);
+  // A glowing style lights its own picture, so it shows up against the dark sky
+  material.emissiveMap = style.glow ? material.map : null;
+  material.emissive = new Color(style.glow ?? '#000000');
   material.needsUpdate = true;
 }
 

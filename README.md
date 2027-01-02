@@ -33,9 +33,10 @@ the free **REST Countries** API.
   some questions the other way round (a capital, pick the country; a name,
   pick the flag)
 - Coins from every game (score, best streak, the daily trip, new stamps) and a
-  skin shop to spend them in: globe styles (Old atlas, City lights, Neon grid),
-  pin and trail colours, and card frames. Coins only buy looks and stay in the
-  browser; there are no accounts and no real money
+  skin shop to spend them in: globe styles (Old atlas, City lights, Ice age,
+  Neon grid, Lava world), pin and trail colours, card frames and sky
+  backdrops. Try any skin on the real globe before buying it. Coins only buy
+  looks and stay in the browser; there are no accounts and no real money
 - Smooth globe handling: it glides to a stop after a drag, zooms in gentle steps
   and eases when it flies to a country
 - Look: "airmail arcade", a painted night sky, postcards with airmail

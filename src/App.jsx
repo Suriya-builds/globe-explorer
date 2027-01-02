@@ -6,6 +6,7 @@ import MainMenu from './components/MainMenu';
 import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
 import Shop from './components/Shop';
+import { SKIN_BY_ID } from './utils/shop';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Banner, ErrorCard, Loader } from './components/StatusMessage';
 import { useCountryData } from './hooks/useCountryData';
@@ -34,6 +35,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const [webglOk] = useState(isWebGLAvailable);
 
   const [screen, setScreen] = useState('menu');
+  // A skin being tried on in the shop; it shows only while the shop is open.
+  const [preview, setPreview] = useState(null);
   const [colorMode, setColorMode] = useState('satellite');
   const [autoRotate, setAutoRotate] = useState(true);
   const [hoveredCode, setHoveredCode] = useState(null);
@@ -84,6 +87,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     setMuted(!muted);
   };
   const toMenu = () => {
+    setPreview(null);
     game.quit();
     setSelectedCode(null);
     setScreen('menu');
@@ -112,6 +116,9 @@ export default function App({ gameOptions = NO_OPTIONS }) {
 
   // Spin while nothing needs the user's eye on one spot.
   const spinning = autoRotate && !selectedCode && !hoveredCode && !inGame;
+
+  const tried = screen === 'shop' && preview ? SKIN_BY_ID.get(preview) : null;
+  const looks = tried ? { ...game.profile.equipped, [tried.slot]: tried.id } : game.profile.equipped;
 
   let globeArea;
   if (!webglOk && inGame) {
@@ -148,8 +155,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
             width={width}
             height={height}
             showLabels={!inGame}
-            globeSkin={game.profile.equipped.globe}
-            pinSkin={game.profile.equipped.pin}
+            globeSkin={looks.globe}
+            pinSkin={looks.pin}
             zoomable={screen !== 'menu' && !gameGone && screen !== 'passport' && screen !== 'shop'}
           />
         </Suspense>
@@ -161,7 +168,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const passport = screen === 'passport';
 
   return (
-    <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`} data-card={game.profile.equipped.card}>
+    <div className={`app screen-${showMenu ? 'menu' : screen}${hoveredCode ? ' is-hovering' : ''}`} data-card={looks.card} data-sky={looks.sky}>
       <div className="sky" aria-hidden="true" />
       <main className="globe-layer" aria-label="Interactive 3D globe">
         {globeArea}
@@ -210,7 +217,9 @@ export default function App({ gameOptions = NO_OPTIONS }) {
       )}
 
       {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
-      {screen === 'shop' && <Shop profile={game.profile} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />}
+      {screen === 'shop' && (
+        <Shop profile={game.profile} previewId={preview} onPreview={setPreview} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />
+      )}
 
       {inGame && (
         <GameScreen

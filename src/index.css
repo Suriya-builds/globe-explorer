@@ -308,31 +308,80 @@ h1, h2, h3 { font-weight: 400; }
 .bests { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 
 /* ---------- Skin shop ---------- */
-.shop__lede { margin: 0; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+.shop__lede, .shop__news { margin: 0; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+.shop__news { padding: 10px 14px; border-radius: 14px; background: #dcfff0; border: 2.5px solid var(--mint); color: var(--ink); font-weight: 800; }
+.shop__try {
+  position: sticky; top: 74px; z-index: 1; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px;
+  background: var(--sun); border: var(--line); box-shadow: 0 4px 0 var(--ink); font-weight: 800;
+}
+.shop__try p { margin: 0; line-height: 1.35; }
+.shop__try-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .shop__blurb { margin: -6px 0 10px; font-size: 0.9rem; font-weight: 700; color: var(--ink-soft); }
+.shop__card-demo { margin: 0 0 12px; }
+.shop__card-demo .postcard__inner { padding: 10px 14px; font-weight: 800; text-align: center; }
 .skins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .skin {
-  display: grid; grid-template-columns: 54px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px;
+  display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px;
   border-radius: 14px; background: var(--paper-2); border: 2.5px solid transparent;
 }
-.skin.is-on { border-color: var(--ink); background: #fff7d6; }
-.skin__swatch { width: 54px; height: 54px; border-radius: 50%; border: var(--line); box-shadow: 0 3px 0 var(--ink); }
+.skin.is-on { border-color: var(--mint); background: #e9fff6; }
+.skin.is-trying { border-color: var(--ink); background: #fff7d6; }
+.skin__swatch { width: 58px; height: 58px; border-radius: 50%; border: var(--line); box-shadow: 0 3px 0 var(--ink); }
 .skin__swatch--globe { background: radial-gradient(circle at 32% 30%, var(--c) 0 8%, transparent 9%), radial-gradient(circle at 60% 60%, var(--b) 0 22%, transparent 23%), var(--a); }
+.skin__swatch--photo { background-size: 230% 100%; background-position: 62% 45%; border-width: 4px; box-shadow: inset -8px -6px 12px rgba(0, 0, 0, 0.4), 0 3px 0 var(--ink); }
 .skin__swatch--pin { background: radial-gradient(circle, var(--a) 0 18%, var(--b) 19% 34%, var(--a) 35% 48%, var(--c) 49%); }
 .skin__swatch--card { border-radius: 10px; background: repeating-linear-gradient(-45deg, var(--a) 0 7px, var(--b) 7px 11px, var(--c) 11px 18px, var(--b) 18px 22px); }
+.skin__swatch--sky { border-radius: 12px; background: radial-gradient(circle at 75% 25%, var(--c) 0 10%, transparent 11%), linear-gradient(180deg, var(--a), var(--b)); }
 .skin__text { display: grid; gap: 2px; min-width: 0; }
 .skin__name { font-family: var(--display); font-size: 1.15rem; }
 .skin__blurb { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
-.skin__price { font-weight: 800; font-size: 0.9rem; color: var(--ink-soft); white-space: nowrap; }
+.skin__price { font-weight: 800; font-size: 0.9rem; color: var(--ink-soft); }
+.skin__actions { display: grid; gap: 6px; justify-items: stretch; min-width: 86px; }
 .skin__btn {
-  min-width: 84px; padding: 8px 12px; border-radius: 12px; border: var(--line); box-shadow: 0 3px 0 var(--ink);
+  padding: 7px 12px; border-radius: 12px; border: var(--line); box-shadow: 0 3px 0 var(--ink);
   background: var(--paper); color: var(--ink); font-family: var(--display); font-size: 1rem; cursor: pointer;
 }
-.skin__btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.skin__btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .skin__btn--buy { background: var(--mint); }
-.skin__btn--on { background: var(--ink); color: var(--sun); cursor: default; }
-.skin__btn--locked { background: transparent; color: var(--ink-soft); border-style: dashed; box-shadow: none; cursor: not-allowed; font-size: 0.85rem; }
-.bests li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--paper-2); font-weight: 800; }
+.skin__btn--use { background: var(--sky); }
+.skin__btn--try.is-on { background: var(--ink); color: var(--sun); }
+.skin__tag { padding: 7px 10px; border-radius: 12px; background: var(--mint); border: var(--line); font-family: var(--display); text-align: center; }
+.skin__short { padding: 6px 8px; border-radius: 12px; border: 2.5px dashed rgba(22, 25, 74, 0.4); color: var(--ink-soft); font-weight: 800; font-size: 0.82rem; text-align: center; }
+
+/* Sky backdrops bought in the shop */
+.sky { transition: background 0.6s ease; }
+.app[data-sky='sky-sunset'] .sky {
+  background:
+    radial-gradient(circle at 80% 70%, rgba(255, 221, 120, 0.9) 0, rgba(255, 170, 60, 0.35) 12%, transparent 30%),
+    radial-gradient(1.5px 1.5px at 20px 30px, rgba(255, 255, 255, 0.8) 50%, transparent 51%) 0 0 / 180px 140px,
+    linear-gradient(180deg, #3a1d6e 0%, #c2437a 45%, #ff8a3d 80%, #ffc83d 100%);
+}
+.app[data-sky='sky-aurora'] .sky {
+  background:
+    radial-gradient(ellipse 60% 20% at 30% 18%, rgba(47, 217, 155, 0.55), transparent 70%),
+    radial-gradient(ellipse 50% 16% at 70% 30%, rgba(160, 107, 255, 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 14% at 50% 8%, rgba(143, 255, 206, 0.35), transparent 70%),
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%) 0 0 / 140px 120px,
+    radial-gradient(1px 1px at 90px 80px, rgba(255, 255, 255, 0.8) 50%, transparent 51%) 0 0 / 140px 120px,
+    linear-gradient(180deg, #06122e 0%, #0b1a3a 60%, #10244d 100%);
+}
+.app[data-sky='sky-space'] .sky {
+  background:
+    radial-gradient(ellipse 45% 35% at 25% 70%, rgba(140, 60, 220, 0.45), transparent 70%),
+    radial-gradient(ellipse 35% 25% at 80% 25%, rgba(255, 80, 160, 0.25), transparent 70%),
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%) 0 0 / 90px 80px,
+    radial-gradient(1px 1px at 60px 50px, rgba(255, 255, 255, 0.85) 50%, transparent 51%) 0 0 / 70px 60px,
+    radial-gradient(2px 2px at 40px 10px, rgba(200, 220, 255, 0.9) 50%, transparent 51%) 0 0 / 200px 170px,
+    #05050f;
+}
+.app[data-sky='sky-ocean'] .sky {
+  background:
+    radial-gradient(ellipse 30% 60% at 30% -10%, rgba(162, 245, 255, 0.45), transparent 70%),
+    radial-gradient(ellipse 25% 55% at 70% -10%, rgba(162, 245, 255, 0.3), transparent 70%),
+    radial-gradient(circle 6px at 30px 60px, transparent 4px, rgba(255, 255, 255, 0.5) 5px, transparent 6px) 0 0 / 160px 190px,
+    radial-gradient(circle 4px at 100px 140px, transparent 2px, rgba(255, 255, 255, 0.45) 3px, transparent 4px) 0 0 / 120px 170px,
+    linear-gradient(180deg, #05bfdb 0%, #088395 35%, #0a4d68 75%, #062c3d 100%);
+}
 
 /* ---------- Game HUD ---------- */
 .hud {
@@ -657,10 +706,14 @@ h1, h2, h3 { font-weight: 400; }
   .player { width: 100%; grid-template-columns: 1fr auto; align-items: center; }
   .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .passport { left: 12px; right: 12px; width: auto; top: 76px; bottom: 12px; }
-  .skin { grid-template-columns: 44px 1fr auto; }
-  .skin__swatch { width: 44px; height: 44px; }
-  .skin__price { grid-column: 2; grid-row: 2; }
-  .skin__btn { grid-column: 3; grid-row: 1 / span 2; }
+  .skin { grid-template-columns: 48px 1fr auto; gap: 10px; }
+  .skin__swatch { width: 48px; height: 48px; }
+  /* On phones the shop is a sheet on the lower part of the screen, so the globe and sky stay in view */
+  .shop { top: auto; height: 58%; bottom: 0; left: 0; right: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  .shop .passport__cover { padding: 12px 16px; }
+  .shop .passport__cover h2 { font-size: 1.5rem; }
+  .shop__try { top: 60px; }
+  .screen-shop .globe-layer { transform: translateY(-27%); }
 }
 
 /* ---------- Phones ---------- */

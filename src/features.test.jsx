@@ -295,19 +295,22 @@ describe('game', () => {
     expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument();
   });
 
-  it('the shop spends coins on skins that change the globe, the pins and the cards', async () => {
+  it('the shop spends coins on skins that change the globe, the pins, the cards and the sky', async () => {
     localStorage.setItem('globe-explorer:profile', JSON.stringify({ xp: 0, coins: 400 }));
     const user = await openApp();
     await user.click(screen.getByRole('button', { name: /^Shop/ }));
     const shop = screen.getByRole('region', { name: 'Skin shop' });
     expect(shop).toHaveTextContent('400 coins');
-    // the free skins are on; a skin that costs more than the balance can't be bought yet
-    expect(within(within(shop).getByRole('list', { name: 'Globe styles' })).getByRole('button', { name: 'In use' })).toBeDisabled();
-    expect(within(shop).getByRole('button', { name: /Neon grid: 500 coins, 100 more needed/ })).toBeDisabled();
+    const globes = within(shop).getByRole('list', { name: 'Globe styles' });
+    // the free skin is on; a skin that costs more than the balance can be tried but not bought yet
+    expect(within(globes).getAllByText('✓ In use')).toHaveLength(1);
+    expect(within(shop).getByLabelText('Neon grid: 500 coins, 100 more needed')).toBeInTheDocument();
+    expect(within(shop).queryByRole('button', { name: /Buy Neon grid/ })).not.toBeInTheDocument();
 
     await user.click(within(shop).getByRole('button', { name: 'Buy Old atlas for 200 coins' }));
     expect(shop).toHaveTextContent('200 coins');
-    expect(globeCalls.lastProps.globeMaterial.color.getHexString()).toBe('e9cf9c');
+    expect(within(shop).getByRole('status')).toHaveTextContent('Old atlas is on! You’ll see it on the globe on the menu and in every game.');
+    expect(globeCalls.lastProps.globeMaterial.color.getHexString()).toBe('f0c27a');
     expect(globeCalls.lastProps.globeMaterial.specularMap).toBeNull();
 
     await user.click(within(shop).getByRole('button', { name: 'Buy Tropical for 150 coins' }));
@@ -322,10 +325,29 @@ describe('game', () => {
     const saved = JSON.parse(localStorage.getItem('globe-explorer:profile'));
     expect(saved.coins).toBe(50);
     expect(saved.owned['globe-vintage']).toBe(true);
-    expect(saved.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-tropical' });
+    expect(saved.equipped).toEqual({ globe: 'globe-classic', pin: 'pin-sun', card: 'card-tropical', sky: 'sky-night' });
 
     await user.click(within(shop).getByRole('button', { name: 'Back to games' }));
     expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
+  });
+
+  it('Try shows a skin on the real globe and sky before buying, and it goes back after leaving the shop', async () => {
+    localStorage.setItem('globe-explorer:profile', JSON.stringify({ xp: 0, coins: 50 }));
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: /^Shop/ }));
+    const shop = screen.getByRole('region', { name: 'Skin shop' });
+    await user.click(within(shop).getByRole('button', { name: 'Try City lights' }));
+    expect(within(shop).getByRole('status')).toHaveTextContent('Trying on City lights');
+    expect(globeCalls.lastProps.globeMaterial.map.name).toMatch(/earth-night\.jpg$/);
+    expect(globeCalls.lastProps.globeMaterial.emissiveMap).toBe(globeCalls.lastProps.globeMaterial.map);
+    // a sky try-on replaces the globe try-on and repaints the page
+    await user.click(within(shop).getByRole('button', { name: 'Try Northern lights' }));
+    expect(document.querySelector('.app')).toHaveAttribute('data-sky', 'sky-aurora');
+    expect(globeCalls.lastProps.globeMaterial.map.name).toMatch(/earth-day\.jpg$/);
+    await user.click(within(shop).getByRole('button', { name: 'Back to games' }));
+    expect(document.querySelector('.app')).toHaveAttribute('data-sky', 'sky-night');
+    // nothing was bought
+    expect(JSON.parse(localStorage.getItem('globe-explorer:profile')).coins).toBe(50);
   });
 
   it('the globe glides after a drag and zooms gently', async () => {
