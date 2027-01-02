@@ -11,6 +11,8 @@ import { formatArea, formatNumber, formatPopulationWords } from '../utils/format
 import { play } from '../utils/sound';
 import { CONTINENTS, CONTINENT_BY_ID, LEGS, PASS_SCORE } from '../utils/tour';
 import { SKIN_BY_ID } from '../utils/shop';
+import { canChallenge } from '../utils/challenge';
+import { ChallengeShare, HeadToHead } from './Challenge';
 
 /** Counts down from the round's start; calls onExpire once when time runs out. */
 function useCountdown(active, startedAt, limitMs, onExpire, now) {
@@ -326,6 +328,7 @@ function Summary({ game, index, muted, onTour }) {
       </div>
       {game.newBest && <p className="summary__best">🏆 New personal best!</p>}
       {game.leg && gain?.leg && <LegResult game={game} gain={gain} />}
+      <HeadToHead game={game} index={index} />
 
       {gain && (
         <div className="summary__xp">
@@ -379,6 +382,11 @@ function Summary({ game, index, muted, onTour }) {
           <button type="button" className="btn-game btn-game--ghost" onClick={game.quit}>
             Main menu
           </button>
+        </div>
+      )}
+      {!game.leg && canChallenge(game.mode) && (
+        <div className="summary__challenge">
+          <ChallengeShare game={game} onSent={game.challengeSent} label={game.against ? `Send it back to ${game.against.name}` : 'Challenge a friend'} />
         </div>
       )}
     </section>

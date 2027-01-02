@@ -314,6 +314,36 @@ h1, h2, h3 { font-weight: 400; }
 .boarding__small { font-weight: 800; font-size: 0.75rem; }
 .boarding__stars { margin-top: 4px; font-family: var(--display); font-size: 1.05rem; color: #b36b00; }
 
+/* ---------- Friend challenges ---------- */
+.challenge-card {
+  grid-column: 2; grid-row: 1; justify-self: end; align-self: end; width: min(360px, 100%);
+  padding: 14px 16px; border-radius: 18px; border: var(--line); box-shadow: 0 6px 0 var(--ink);
+  background: var(--pink); color: var(--ink); transform: rotate(-1.2deg); animation: title-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.challenge-card__title { margin: 0; font-family: var(--display); font-size: 1.45rem; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.challenge-card__line { margin: 6px 0 0; font-weight: 800; line-height: 1.35; }
+.challenge-card__note { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--paper); font-weight: 700; font-size: 0.88rem; }
+.challenge-card__actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.summary__challenge { display: flex; justify-content: center; margin-top: 12px; }
+.challenge-share { width: 100%; display: grid; gap: 10px; padding: 12px 14px; border-radius: 16px; border: var(--line); background: #ffe3f1; }
+.challenge-share__lede { margin: 0; font-weight: 800; line-height: 1.35; }
+.challenge-share__field { display: grid; gap: 4px; font-weight: 800; font-size: 0.85rem; color: var(--ink-soft); }
+.challenge-share__field input { padding: 9px 12px; border-radius: 12px; border: var(--line); font: 700 0.95rem var(--body); color: var(--ink); background: var(--paper); }
+.challenge-share__status { margin: 0; font-weight: 800; color: #1f8a5b; }
+.versus { margin: 10px 0 4px; padding: 12px 14px; border-radius: 16px; border: var(--line); background: var(--paper-2); }
+.versus--win { background: #e9fff6; }
+.versus--lose { background: #fff0f1; }
+.versus__headline { margin: 0; font-family: var(--display); font-size: 1.4rem; text-align: center; }
+.versus__scores { display: flex; justify-content: center; align-items: baseline; gap: 14px; margin-top: 6px; font-family: var(--display); font-size: 1.15rem; }
+.versus__scores strong { font-family: var(--body); font-weight: 900; font-size: 0.85rem; color: var(--ink-soft); margin-right: 4px; }
+.versus__vs { color: var(--red); }
+.versus__rounds { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 3px; font-size: 0.88rem; }
+.versus__rounds li { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; padding: 3px 8px; border-radius: 8px; background: var(--paper); font-weight: 700; }
+.versus__rounds span:not(.versus__name) { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.versus__rounds .is-ahead { color: var(--ink); font-weight: 900; }
+.versus__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.versus__bonus { margin: 8px 0 0; text-align: center; font-weight: 900; color: #b36b00; }
+
 /* ---------- World Tour screen ---------- */
 .tour__sub { margin: 4px 0 0; color: #e8ecff; font-weight: 800; font-size: 0.9rem; }
 .tour__lede { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.45; }
@@ -780,6 +810,7 @@ h1, h2, h3 { font-weight: 400; }
   .shop__try { top: 60px; }
   .screen-shop .globe-layer { transform: translateY(-27%); }
   .boarding { width: 100%; transform: none; flex: none; }
+  .challenge-card { width: 100%; transform: none; flex: none; }
   .tour { top: auto; height: 60%; bottom: 0; left: 0; right: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
   .tour .passport__cover { padding: 12px 16px; }
   .tour .passport__cover h2 { font-size: 1.5rem; }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiCountries, articles, details, features, jsonResponse } from './test/fixtures';
 import { globeCalls, resetGlobeCalls } from './test/FakeGlobe';
@@ -405,5 +405,72 @@ describe('World Tour', () => {
     await user.click(screen.getByRole('button', { name: /^Shop/ }));
     expect(screen.getByLabelText('Golden globe: earned on the World Tour')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Buy Golden globe/ })).toBeNull();
+  });
+});
+
+describe('friend challenges', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/'));
+  // A friend opening the link: a new page at that address, with their own empty save
+  const cleanupAndOpen = (link) => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.spyOn(webgl, 'isWebGLAvailable').mockReturnValue(true);
+    localStorage.clear();
+    window.history.replaceState(null, '', new URL(link).pathname + new URL(link).hash);
+  };
+
+  it('after a game, makes a link with the same questions, then a friend plays them and sees who won', async () => {
+    const user = await openApp();
+    await user.click(modeButton(/Flag Frenzy/));
+    const asked = [];
+    const total = Number(screen.getByText(/^Round 1\//).textContent.match(/\/(\d+)$/)[1]);
+    for (let i = 0; i < total; i++) {
+      asked.push(screen.getByRole('region', { name: 'Question' }).textContent);
+      await user.keyboard('1');
+      await user.click(screen.getByRole('button', { name: i === total - 1 ? 'See results' : 'Next round' }));
+    }
+    const summary = screen.getByRole('region', { name: /\/ 10,000/ });
+    const myScore = Number(summary.querySelector('#summary-title').textContent.match(/^([\d,]+)/)[1].replace(/,/g, ''));
+    await user.click(within(summary).getByRole('button', { name: /Challenge a friend/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Suri');
+    await user.click(screen.getByRole('button', { name: 'Send the challenge' }));
+    const link = screen.getByRole('textbox', { name: 'Challenge link' }).value;
+    expect(link).toMatch(/#c=[A-Za-z0-9_-]+$/);
+    expect(JSON.parse(localStorage.getItem('globe-explorer:profile')).stamps.challenger).toBeTruthy();
+    cleanupAndOpen(link);
+
+    // the friend opens the link
+    const friend = userEvent.setup();
+    mockNetwork();
+    render(<App />);
+    const card = await screen.findByRole('region', { name: /Suri challenges you!/ });
+    expect(card).toHaveTextContent(`Flag Frenzy: ${myScore.toLocaleString('en-US')} to beat`);
+    await waitFor(() => expect(within(card).getByRole('button', { name: 'Accept the challenge' })).toBeEnabled());
+    await friend.click(within(card).getByRole('button', { name: 'Accept the challenge' }));
+    expect(window.location.hash).toBe('');
+    for (let i = 0; i < total; i++) {
+      expect(screen.getByRole('region', { name: 'Question' }).textContent).toBe(asked[i]);
+      await friend.keyboard('1');
+      await friend.click(screen.getByRole('button', { name: i === total - 1 ? 'See results' : 'Next round' }));
+    }
+    const result = screen.getByRole('status', { name: 'Challenge result' });
+    expect(result).toHaveTextContent(/You beat Suri by|Suri wins by|A tie with Suri/);
+    expect(within(result).getAllByRole('listitem')).toHaveLength(total);
+    expect(screen.getByRole('button', { name: /Send it back to Suri/ })).toBeInTheDocument();
+  });
+
+  it('a broken or old link says so instead of starting a broken game', async () => {
+    const code = btoa(JSON.stringify({ v: 1, m: 'flags', q: [['f', 'ZZZ', ['ZZZ', 'IND'], 0]], n: 'Suri', p: 5000 })).replace(/=+$/, '');
+    window.history.replaceState(null, '', `/#c=${code}`);
+    const user = userEvent.setup();
+    mockNetwork();
+    render(<App />);
+    const card = await screen.findByRole('region', { name: /Suri challenges you!/ });
+    await waitFor(() => expect(within(card).getByRole('button', { name: 'Accept the challenge' })).toBeEnabled());
+    await user.click(within(card).getByRole('button', { name: 'Accept the challenge' }));
+    expect(card).toHaveTextContent('doesn’t fit this version of the game');
+    await user.click(within(card).getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByRole('region', { name: /challenges you/ })).toBeNull();
+    expect(window.location.hash).toBe('');
   });
 });

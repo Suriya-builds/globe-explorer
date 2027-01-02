@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import SearchBar from './components/SearchBar';
 import CountryPanel from './components/CountryPanel';
 import Controls from './components/Controls';
@@ -7,6 +7,9 @@ import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
 import Shop from './components/Shop';
 import Tour from './components/Tour';
+import { IncomingChallenge } from './components/Challenge';
+import { challengeFromHash } from './utils/challenge';
+import { unpackQuestions } from './utils/game';
 import { CONTINENTS, CONTINENT_BY_ID, continentOf, tourView } from './utils/tour';
 import { dateKey } from './utils/game';
 import { SKIN_BY_ID } from './utils/shop';
@@ -48,6 +51,20 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const [muted, setMuted] = useState(readMuted);
   // The continent open on the tour screen (null: the one the player is on)
   const [tourPick, setTourPick] = useState(null);
+  // A friend's challenge from the page address (#c=...), until it's played or put aside
+  const [incoming, setIncoming] = useState(() => challengeFromHash());
+  const [challengeError, setChallengeError] = useState(null);
+  useEffect(() => {
+    const onHash = () => {
+      const next = challengeFromHash();
+      if (next) {
+        setIncoming(next);
+        setChallengeError(null);
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const entries = useMemo(() => [...index.values()], [index]);
   const outlines = useMemo(() => outlineMap(features), [features]);
@@ -129,6 +146,23 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     setSelectedCode(null);
     setScreen('game');
     game.start(mode);
+  };
+  const clearChallenge = () => {
+    setIncoming(null);
+    setChallengeError(null);
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  };
+  const acceptChallenge = () => {
+    const questions = unpackQuestions(incoming.mode, incoming.questions, index);
+    if (!questions) {
+      setChallengeError('This link doesn’t fit this version of the game, so it can’t be played. Ask your friend for a new one.');
+      return;
+    }
+    const { mode, name, score, rounds } = incoming;
+    clearChallenge();
+    setSelectedCode(null);
+    setScreen('game');
+    game.start(mode, { questions, against: { name, score, rounds } });
   };
   const openTour = () => {
     game.quit();
@@ -264,6 +298,18 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           tour={tour}
           onTour={openTour}
           now={gameOptions.now}
+          challenge={
+            incoming && (
+              <IncomingChallenge
+                challenge={incoming}
+                ready={ready}
+                globeOk={webglOk}
+                error={challengeError}
+                onAccept={acceptChallenge}
+                onDismiss={clearChallenge}
+              />
+            )
+          }
         />
       )}
 

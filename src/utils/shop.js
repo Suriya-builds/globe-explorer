@@ -90,11 +90,13 @@ export const PIN_STYLES = {
 /**
  * Coins for a finished game: 1 per 100 points, 2 per answer in the best
  * streak (up to 10), 25 for the daily trip, 10 per new stamp and 100 per
- * continent finished on the World Tour.
+ * continent finished on the World Tour, and 25 for beating a friend's challenge.
  * A decent game earns about 50 to 80, so the first skin comes in 2 or 3 games.
  */
-export function coinsFor({ score = 0, bestStreak = 0, daily = false, newStamps = 0, continents = 0 } = {}) {
-  return Math.floor(Math.max(0, score) / 100) + Math.min(Math.max(0, bestStreak), 10) * 2 + (daily ? 25 : 0) + newStamps * 10 + continents * 100;
+export function coinsFor({ score = 0, bestStreak = 0, daily = false, newStamps = 0, continents = 0, challengeWin = false } = {}) {
+  return (
+    Math.floor(Math.max(0, score) / 100) + Math.min(Math.max(0, bestStreak), 10) * 2 + (daily ? 25 : 0) + newStamps * 10 + continents * 100 + (challengeWin ? 25 : 0)
+  );
 }
 
 /** Shop fields of a stored profile, with anything missing or broken filled in. */

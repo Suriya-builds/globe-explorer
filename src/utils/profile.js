@@ -47,6 +47,8 @@ export const STAMPS = [
   { id: 'daily', icon: '🗓️', name: 'Day one', how: 'Finish a daily trip.' },
   { id: 'daily-3', icon: '📆', name: 'Regular', how: 'Finish the daily trip three days running.' },
   { id: 'level-5', icon: '🌍', name: 'Voyager', how: 'Reach level 5.' },
+  { id: 'challenger', icon: '📨', name: 'Challenger', how: 'Send a friend a challenge.' },
+  { id: 'rival', icon: '🥊', name: 'Rival', how: 'Beat a friend’s challenge.' },
   ...CONTINENTS.map((c) => ({ id: `tour-${c.id}`, icon: c.icon, name: c.name, how: `Finish ${c.name} on the World Tour.`, tour: true })),
   { id: 'world-explorer', icon: '🏆', name: 'World Explorer', how: 'Finish every continent on the World Tour.', tour: true },
 ];
@@ -84,7 +86,8 @@ function dayBefore(key) {
 
 /**
  * What a finished game earns. `game` is { mode, results, score, grade, bestStreak, today },
- * plus `leg: { continent, leg }` for a World Tour leg.
+ * plus `leg: { continent, leg }` for a World Tour leg and `challenge: { outcome }`
+ * for a friend's challenge.
  * Returns the new profile and what changed, for the summary screen.
  */
 export function award(profile, game) {
@@ -117,6 +120,7 @@ export function award(profile, game) {
     'daily-3': daily.streak >= 3,
     'level-5': after.level >= 5,
     'world-explorer': CONTINENTS.every((c) => tour.done[c.id]),
+    rival: game.challenge?.outcome === 'win',
   };
   for (const c of CONTINENTS) earned[`tour-${c.id}`] = Boolean(tour.done[c.id]);
   const stamps = { ...profile.stamps };
@@ -133,6 +137,7 @@ export function award(profile, game) {
     daily: Boolean(GAME_MODES[game.mode]?.daily),
     newStamps: newStamps.length,
     continents: legResult?.continentDone ? 1 : 0,
+    challengeWin: game.challenge?.outcome === 'win',
   });
   // A finished continent (and the whole tour) gives its globe skin
   const owned = { ...profile.owned };
@@ -147,4 +152,10 @@ export function award(profile, game) {
     profile: { ...next, stamps, owned, coins: (profile.coins ?? 0) + coins },
     gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps, newSkins, leg: legResult },
   };
+}
+
+/** Stamps the passport the first time the player sends a challenge. */
+export function markChallengeSent(profile, today) {
+  if (profile.stamps.challenger) return profile;
+  return { ...profile, stamps: { ...profile.stamps, challenger: today ?? 'yes' } };
 }

@@ -365,3 +365,111 @@ export function makeGame(mode, entries, rng = Math.random, { shapes, today, rece
   }
   return questionsOf(mode, entries, rng, cfg.rounds, shapes, recent[mode]);
 }
+
+/*
+ * Challenge links carry the questions themselves in a compact form, so a
+ * friend gets exactly the same game whatever they've played before:
+ *   flags ['f', answer, [options], reverse], capitals ['c', ...],
+ *   silhouette ['s', answer, [options]], pinpoint ['p', answer],
+ *   mystery ['m', answer], higher or lower ['h', a, b, 'p' | 'a'].
+ */
+const PACK_KIND = { flags: 'f', capitals: 'c', silhouette: 's', pinpoint: 'p', mystery: 'm', higherlower: 'h' };
+
+/** Questions of a game in the compact form used in challenge links. */
+export function packQuestions(questions) {
+  return questions.map((q) => {
+    const k = PACK_KIND[q.mode];
+    if (q.mode === 'higherlower') return [k, q.a, q.b, q.stat === 'area' ? 'a' : 'p'];
+    if (q.mode === 'pinpoint' || q.mode === 'mystery') return [k, q.answer];
+    const opts = q.options.map((o) => o.code);
+    return q.mode === 'silhouette' ? [k, q.answer, opts] : [k, q.answer, opts, q.reverse ? 1 : 0];
+  });
+}
+
+/**
+ * Builds the questions back from their compact form, using this site's
+ * country data. Returns null if anything doesn't fit (a code this data
+ * doesn't know, a missing capital), so a broken link can't start a broken game.
+ */
+export function unpackQuestions(mode, packed, index) {
+  if (!Array.isArray(packed) || packed.length === 0 || packed.length > 80) return null;
+  const get = (code) => (typeof code === 'string' && /^[A-Z]{3}$/.test(code) ? index.get(code) : null);
+  const out = [];
+  for (const [i, p] of packed.entries()) {
+    if (!Array.isArray(p)) return null;
+    const [k, first, second, third] = p;
+    const id = GAME_MODES[mode]?.blitz ? `blitz-${i}` : `${mode === 'pinpoint' ? 'find' : mode}-${i}`;
+    if (k === 'h') {
+      const a = get(first);
+      const b = get(second);
+      const stat = third === 'a' ? 'area' : 'population';
+      if (!a?.name || !b?.name || !a[stat] || !b[stat]) return null;
+      const s = STATS[stat];
+      out.push({
+        id,
+        mode: 'higherlower',
+        a: a.code,
+        b: b.code,
+        subject: b.code,
+        stat,
+        answer: b[stat] > a[stat] ? 'higher' : 'lower',
+        prompt: stat === 'population' ? `Does ${b.name} have more or fewer people than ${a.name}?` : `Is ${b.name} bigger or smaller than ${a.name}?`,
+        options: [
+          { code: 'higher', label: s.more(b.name) },
+          { code: 'lower', label: s.less(b.name) },
+        ],
+      });
+      continue;
+    }
+    const answer = get(first);
+    if (!answer?.name) return null;
+    if (k === 'p') {
+      out.push({ id, mode: 'pinpoint', answer: answer.code, prompt: `Find ${answer.name} on the globe`, flag: answer.flag, options: [] });
+      continue;
+    }
+    if (k === 'm') {
+      out.push({ id, mode: 'mystery', answer: answer.code, prompt: 'Which country is this?', clues: mysteryClues(answer), options: [] });
+      continue;
+    }
+    if (!Array.isArray(second) || second.length < 2 || second.length > 4 || !second.includes(answer.code)) return null;
+    const opts = second.map(get);
+    if (opts.some((e) => !e?.name)) return null;
+    if (k === 's') {
+      out.push({ id, mode: 'silhouette', answer: answer.code, prompt: 'Which country has this shape?', options: opts.map((e) => ({ code: e.code, label: e.name })) });
+    } else if (k === 'f' && third === 1) {
+      out.push({
+        id,
+        mode: 'flags',
+        answer: answer.code,
+        reverse: true,
+        prompt: `Which flag belongs to ${answer.name}?`,
+        options: opts.map((e, j) => ({ code: e.code, label: `Flag ${j + 1}`, flag: e.flag, flagOnly: true })),
+      });
+    } else if (k === 'f') {
+      out.push({ id, mode: 'flags', answer: answer.code, prompt: 'Which country has this flag?', flag: answer.flag, options: opts.map((e) => ({ code: e.code, label: e.name })) });
+    } else if (k === 'c' && third === 1) {
+      if (!answer.capital?.[0]) return null;
+      out.push({
+        id,
+        mode: 'capitals',
+        answer: answer.code,
+        reverse: true,
+        prompt: `${answer.capital[0]} is the capital of which country?`,
+        options: opts.map((e) => ({ code: e.code, label: e.name })),
+      });
+    } else if (k === 'c') {
+      if (opts.some((e) => !e.capital?.[0])) return null;
+      out.push({
+        id,
+        mode: 'capitals',
+        answer: answer.code,
+        prompt: `What is the capital of ${answer.name}?`,
+        flag: answer.flag,
+        options: opts.map((e) => ({ code: e.code, label: e.capital[0] })),
+      });
+    } else return null;
+  }
+  // every question must be one this game asks
+  const kinds = GAME_MODES[mode]?.blitz ? ['pinpoint'] : [mode];
+  return out.every((q) => kinds.includes(q.mode)) ? out : null;
+}

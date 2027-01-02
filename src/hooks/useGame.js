@@ -14,7 +14,8 @@ import {
   dailyKey,
   rememberAsked,
 } from '../utils/game';
-import { award, cleanProfile, levelOf } from '../utils/profile';
+import { award, cleanProfile, levelOf, markChallengeSent } from '../utils/profile';
+import { verdictOf } from '../utils/challenge';
 import { legTitle, makeLeg } from '../utils/tour';
 import { buySkin, equipSkin } from '../utils/shop';
 
@@ -50,6 +51,8 @@ const fresh = {
   bestStreak: 0,
   today: null,
   leg: null, // { continent, leg } on a World Tour leg
+  against: null, // { name, score, rounds } when playing a friend's challenge
+  verdict: null, // { outcome, by } after a challenge
   newBest: false,
   gain: null,
 };
@@ -65,6 +68,7 @@ function finish(state) {
     bestStreak: state.bestStreak,
     today: state.today,
     leg: state.leg,
+    challenge: state.against ? verdictOf(total, state.against.score) : null,
   });
   // A tour leg keeps its best score in the tour progress, not in the menu's best scores
   const legPrev = state.leg ? (state.profile.tour?.legs?.[`${state.leg.continent}-${state.leg.leg}`]?.best ?? 0) : 0;
@@ -72,6 +76,7 @@ function finish(state) {
     ...state,
     recent: rememberAsked(state.recent, state.results),
     phase: 'summary',
+    verdict: state.against ? verdictOf(total, state.against.score) : null,
     newBest: state.leg ? legPrev > 0 && total > legPrev : total > prev,
     best: state.leg ? state.best : { ...state.best, [state.mode]: Math.max(prev, total) },
     profile,
@@ -94,6 +99,7 @@ function reducer(state, action) {
         startedAt: action.now,
         today: action.today,
         leg: action.leg ?? null,
+        against: action.against ?? null,
       };
     case 'result': {
       if (state.phase !== 'playing') return state;
@@ -127,6 +133,8 @@ function reducer(state, action) {
       return { ...state, profile: buySkin(state.profile, action.id).profile };
     case 'equip':
       return { ...state, profile: equipSkin(state.profile, action.id) };
+    case 'challengeSent':
+      return { ...state, profile: markChallengeSent(state.profile, action.today) };
     default:
       return state;
   }
@@ -172,9 +180,15 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   const limitMs = cfg ? (cfg.blitz ? cfg.seconds : questionSeconds(state.mode, kind)) * 1000 : 0;
 
   const start = useCallback(
-    (mode, leg = null) => {
+    (mode, extra = null) => {
       const t = now();
       const today = dateKey(t);
+      if (extra?.questions) {
+        // a friend's challenge: their exact questions, and their score to beat
+        dispatch({ type: 'start', mode, today, questions: extra.questions, against: extra.against ?? null, now: t });
+        return;
+      }
+      const leg = extra;
       if (GAME_MODES[mode]?.tour) {
         if (!leg) return;
         const questions = makeLeg(leg.continent, leg.leg, entries, rng, { shapes, recent: state.recent });
@@ -233,6 +247,7 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   const quit = useCallback(() => dispatch({ type: 'quit' }), []);
   const buy = useCallback((id) => dispatch({ type: 'buy', id }), []);
   const equip = useCallback((id) => dispatch({ type: 'equip', id }), []);
+  const challengeSent = useCallback(() => dispatch({ type: 'challengeSent', today: dateKey(now()) }), [now]);
 
   const score = state.results.reduce((s, r) => s + r.points, 0);
   const result = state.phase === 'reveal' ? state.results[state.results.length - 1] : null;
@@ -263,7 +278,8 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       quit,
       buy,
       equip,
+      challengeSent,
     }),
-    [state, cfg, kind, question, result, lastResult, score, limitMs, level, title, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip],
+    [state, cfg, kind, question, result, lastResult, score, limitMs, level, title, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip, challengeSent],
   );
 }

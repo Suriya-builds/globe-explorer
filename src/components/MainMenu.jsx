@@ -6,7 +6,7 @@ import { Coins } from './Shop';
 const metaOf = (m) => (m.blitz ? '60 seconds, no limit' : `${m.rounds} rounds, ${m.seconds}s each`);
 
 /** The home screen: today's trip, the games, the passport, or just exploring. */
-export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, tour, onTour, now = Date.now }) {
+export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, tour, onTour, challenge = null, now = Date.now }) {
   // Without a 3D globe the map games can't be played, so Play starts Flag Frenzy.
   const first = globeOk ? 'pinpoint' : 'flags';
   const today = dateKey(now());
@@ -43,6 +43,8 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
           </div>
         </aside>
       </div>
+
+      {challenge}
 
       <div className="postcard postcard--daily">
         <div className="postcard__inner">
