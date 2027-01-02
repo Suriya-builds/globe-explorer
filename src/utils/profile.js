@@ -48,6 +48,10 @@ export const STAMPS = [
   { id: 'daily-3', icon: '📆', name: 'Regular', how: 'Finish the daily trip three days running.' },
   { id: 'level-5', icon: '🌍', name: 'Voyager', how: 'Reach level 5.' },
   { id: 'challenger', icon: '📨', name: 'Challenger', how: 'Send a friend a challenge.' },
+  { id: 'master-1', icon: '🎓', name: 'Know-it', how: 'Master your first country.' },
+  { id: 'master-25', icon: '📚', name: 'Scholar', how: 'Master 25 countries.' },
+  { id: 'collector-50', icon: '🗺️', name: 'Collector', how: 'Find 50 countries for your atlas.' },
+  { id: 'continent-master', icon: '🌐', name: 'Continent master', how: 'Master every country of one continent.' },
   { id: 'rival', icon: '🥊', name: 'Rival', how: 'Beat a friend’s challenge.' },
   ...CONTINENTS.map((c) => ({ id: `tour-${c.id}`, icon: c.icon, name: c.name, how: `Finish ${c.name} on the World Tour.`, tour: true })),
   { id: 'world-explorer', icon: '🏆', name: 'World Explorer', how: 'Finish every continent on the World Tour.', tour: true },
@@ -87,7 +91,8 @@ function dayBefore(key) {
 /**
  * What a finished game earns. `game` is { mode, results, score, grade, bestStreak, today },
  * plus `leg: { continent, leg }` for a World Tour leg and `challenge: { outcome }`
- * for a friend's challenge.
+ * for a friend's challenge, and `mastery: { newCountries, newContinents, mastered, found }`
+ * from the atlas.
  * Returns the new profile and what changed, for the summary screen.
  */
 export function award(profile, game) {
@@ -121,6 +126,10 @@ export function award(profile, game) {
     'level-5': after.level >= 5,
     'world-explorer': CONTINENTS.every((c) => tour.done[c.id]),
     rival: game.challenge?.outcome === 'win',
+    'master-1': (game.mastery?.mastered ?? 0) >= 1,
+    'master-25': (game.mastery?.mastered ?? 0) >= 25,
+    'collector-50': (game.mastery?.found ?? 0) >= 50,
+    'continent-master': (game.mastery?.newContinents?.length ?? 0) > 0 || (game.mastery?.continentsDone ?? 0) > 0,
   };
   for (const c of CONTINENTS) earned[`tour-${c.id}`] = Boolean(tour.done[c.id]);
   const stamps = { ...profile.stamps };
@@ -138,6 +147,8 @@ export function award(profile, game) {
     newStamps: newStamps.length,
     continents: legResult?.continentDone ? 1 : 0,
     challengeWin: game.challenge?.outcome === 'win',
+    mastered: game.mastery?.newCountries?.length ?? 0,
+    masteredContinents: game.mastery?.newContinents?.length ?? 0,
   });
   // A finished continent (and the whole tour) gives its globe skin
   const owned = { ...profile.owned };
@@ -150,7 +161,7 @@ export function award(profile, game) {
   }
   return {
     profile: { ...next, stamps, owned, coins: (profile.coins ?? 0) + coins },
-    gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps, newSkins, leg: legResult },
+    gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps, newSkins, leg: legResult, mastery: game.mastery ?? null },
   };
 }
 

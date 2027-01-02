@@ -1,13 +1,14 @@
 import { expect } from '@playwright/test';
 
 /** Opens the site with a clean save and waits until the games can start. */
-export async function openMenu(page, { profile } = {}) {
-  await page.addInitScript((profile) => {
+export async function openMenu(page, { profile, mastery } = {}) {
+  await page.addInitScript(({ profile, mastery }) => {
     if (sessionStorage.getItem('e2e-seeded')) return;
     sessionStorage.setItem('e2e-seeded', '1');
     localStorage.clear();
     if (profile) localStorage.setItem('globe-explorer:profile', JSON.stringify(profile));
-  }, profile ?? null);
+    if (mastery) localStorage.setItem('globe-explorer:mastery', JSON.stringify(mastery));
+  }, { profile: profile ?? null, mastery: mastery ?? null });
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
 }

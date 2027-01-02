@@ -40,7 +40,14 @@ export function shuffle(list, rng = Math.random) {
  * country codes, oldest first, so a long pool is worked through before any
  * country comes back.
  */
-export function freshFirst(pool, rng = Math.random, recent = []) {
+export function freshFirst(pool, rng = Math.random, recent = [], review = []) {
+  if (review?.length) {
+    // countries due for review (ones the player missed) come first, then the usual order
+    const byCode = new Map(pool.map((e) => [e.code, e]));
+    const first = [...new Set(review)].map((c) => byCode.get(c)).filter(Boolean);
+    const skip = new Set(first.map((e) => e.code));
+    return [...first, ...freshFirst(pool.filter((e) => !skip.has(e.code)), rng, recent)];
+  }
   if (!recent?.length) return shuffle(pool, rng);
   const seenAt = new Map(recent.map((code, i) => [code, i]));
   const unseen = shuffle(pool.filter((e) => !seenAt.has(e.code)), rng);
@@ -147,10 +154,10 @@ function makeQuestion(mode, answer, pool, rng, reverse = false) {
  * don't keep coming back. With `variety`, every third Capital Rush question
  * and every fourth Flag Frenzy question is asked the other way round.
  */
-export function makeRound(mode, entries, rng = Math.random, length = ROUND_LENGTH, { recent = [], variety = true } = {}) {
+export function makeRound(mode, entries, rng = Math.random, length = ROUND_LENGTH, { recent = [], variety = true, review = [] } = {}) {
   const pool = quizPool(entries, mode);
   const round = [];
-  for (const answer of freshFirst(pool, rng, recent)) {
+  for (const answer of freshFirst(pool, rng, recent, review)) {
     if (round.length >= length) break;
     const n = round.length;
     const reverse = variety && ((mode === 'capitals' && n % 3 === 2) || (mode === 'flags' && n % 4 === 3));

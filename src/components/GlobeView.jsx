@@ -112,6 +112,7 @@ export default function GlobeView({
   pinSkin = 'pin-sun',
   journey = null,
   highlight = null,
+  mastery = null,
 }) {
   const style = GLOBE_STYLES[globeSkin] ?? GLOBE_STYLES['globe-classic'];
   const pin = PIN_STYLES[pinSkin] ?? PIN_STYLES['pin-sun'];
@@ -245,7 +246,7 @@ export default function GlobeView({
     if (code && code === selectedCode) return withAlpha(SELECTED_COLOR, satellite ? 0.5 : 0.9);
     if (code && highlight?.codes?.has(code)) return withAlpha(highlight.color, 0.45);
     if (code && code === hoveredCode) return withAlpha(HOVER_COLOR, satellite ? 0.35 : 0.9);
-    return satellite ? 'rgba(0, 0, 0, 0)' : withAlpha(countryColor(index.get(code), colorMode), 0.6);
+    return satellite ? 'rgba(0, 0, 0, 0)' : withAlpha(countryColor(index.get(code), colorMode, mastery?.[code]), colorMode === 'mastery' ? 0.75 : 0.6);
   };
 
   const altitude = (feature) => {

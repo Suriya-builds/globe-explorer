@@ -7,6 +7,7 @@ import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
 import Shop from './components/Shop';
 import Tour from './components/Tour';
+import Atlas from './components/Atlas';
 import { IncomingChallenge } from './components/Challenge';
 import { challengeFromHash } from './utils/challenge';
 import { unpackQuestions } from './utils/game';
@@ -117,6 +118,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
 
   const narrow = width < 700;
   const inShop = screen === 'shop';
+  const inAtlas = screen === 'atlas';
   const focusCode = inGame ? (game.result ? (game.result.subject ?? game.result.answer) : null) : screen === 'explore' ? selectedCode : null;
   const focusEntry = focusCode ? index.get(focusCode) : null;
   const selected = screen === 'explore' && selectedCode ? index.get(selectedCode) : null;
@@ -127,16 +129,22 @@ export default function App({ gameOptions = NO_OPTIONS }) {
       if (tourContinent) return { ...tourContinent.hub, altitude: narrow ? 3.4 : 2.3, noRing: true };
       // the shop pulls the globe back so the sky behind it shows
       if (inShop) return { lat: 21, lng: pinDemo ? 78 : 60, altitude: narrow ? 3.8 : 2.7, noRing: !pinDemo };
+      if (inAtlas) return { lat: 20, lng: 40, altitude: narrow ? 3.8 : 2.6, noRing: true };
       return focusEntry?.center ? { lat: focusEntry.center.lat, lng: focusEntry.center.lng } : null;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng, tourContinent?.id, narrow, inShop, pinDemo],
+    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng, tourContinent?.id, narrow, inShop, inAtlas, pinDemo],
   );
 
-  const explore = useCallback((code = null) => {
-    setScreen('explore');
-    setSelectedCode(code);
-  }, []);
+  const { found } = game;
+  const explore = useCallback(
+    (code = null) => {
+      setScreen('explore');
+      setSelectedCode(code);
+      if (code) found(code); // a country opened on the globe joins the atlas
+    },
+    [found],
+  );
   const close = useCallback(() => setSelectedCode(null), []);
   const toggleMute = () => {
     saveMuted(!muted);
@@ -229,7 +237,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           <GlobeView
             features={features}
             index={index}
-            colorMode={inGame ? 'satellite' : colorMode}
+            colorMode={inGame ? 'satellite' : screen === 'atlas' ? 'mastery' : colorMode}
+            mastery={game.mastery}
             hoveredCode={inGame && !game.awaitingGlobe ? null : hoveredCode}
             selectedCode={screen === 'explore' ? selectedCode : null}
             marks={marks}
@@ -299,6 +308,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           onPlay={play}
           onExplore={() => explore()}
           onPassport={() => setScreen('passport')}
+          onAtlas={() => setScreen('atlas')}
           coins={game.profile.coins}
           onShop={() => setScreen('shop')}
           tour={tour}
@@ -323,6 +333,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
         <Tour view={tour} selected={tourContinent?.id} onSelect={setTourPick} onFly={fly} onClose={toMenu} globeOk={webglOk} />
       )}
 
+      {screen === 'atlas' && <Atlas mastery={game.mastery} entries={entries} onOpen={explore} onClose={toMenu} now={gameOptions.now} />}
       {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
       {screen === 'shop' && (
         <Shop profile={game.profile} features={features} previewId={preview} onPreview={setPreview} onBuy={game.buy} onEquip={game.equip} onClose={toMenu} />
@@ -361,6 +372,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           onClose={close}
           onSelect={explore}
           onRetryCountries={retryCountries}
+          mastery={game.mastery[selected.code] ?? null}
         />
       )}
 

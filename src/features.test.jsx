@@ -474,3 +474,41 @@ describe('friend challenges', () => {
     expect(window.location.hash).toBe('');
   });
 });
+
+describe('My atlas (country mastery)', () => {
+  it('a game adds its countries to the atlas; the atlas lists them, colours the globe and opens a country sheet with its mastery', async () => {
+    const user = await openApp();
+    await user.click(modeButton(/Flag Frenzy/));
+    const total = Number(screen.getByText(/^Round 1\//).textContent.match(/\/(\d+)$/)[1]);
+    for (let i = 0; i < total; i++) {
+      await user.keyboard('1');
+      await user.click(screen.getByRole('button', { name: i === total - 1 ? 'See results' : 'Next round' }));
+    }
+    const stored = JSON.parse(localStorage.getItem('globe-explorer:mastery'));
+    const asked = Object.keys(stored);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(Object.values(stored).every((e) => e.seen >= 1)).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Main menu' }));
+
+    await user.click(screen.getByRole('button', { name: 'My atlas' }));
+    const atlas = screen.getByRole('region', { name: 'My atlas' });
+    expect(atlas).toHaveTextContent(new RegExp(`${asked.length}\\s*of \\d+ found`));
+    expect(globeCalls.lastProps.polygonCapColor).toBeTruthy();
+    // the globe switches to mastery colours: countries never met are grey
+    const india = await screen.findByTestId('polygon-India');
+    if (!asked.includes('IND')) expect(india).toHaveAttribute('data-color', 'rgba(138, 143, 189, 0.75)');
+    const row = within(atlas).getAllByRole('button', { name: /mastery \d+%/ })[0];
+    const name = row.getAttribute('aria-label').split(':')[0];
+    await user.click(row);
+    const sheet = screen.getByRole('complementary', { name });
+    expect(within(sheet).getByLabelText('Your mastery')).toHaveTextContent(/answers right/);
+  });
+
+  it('opening a country on the globe finds it for the atlas', async () => {
+    const user = await openApp();
+    await user.click(await screen.findByTestId('polygon-India'));
+    const stored = JSON.parse(localStorage.getItem('globe-explorer:mastery'));
+    expect(stored.IND).toMatchObject({ found: true, seen: 0 });
+    expect(screen.getByLabelText('Your mastery')).toHaveTextContent('Not asked in a game yet');
+  });
+});

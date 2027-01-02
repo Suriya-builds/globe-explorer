@@ -16,12 +16,14 @@ import {
 } from '../utils/game';
 import { award, cleanProfile, levelOf, markChallengeSent } from '../utils/profile';
 import { verdictOf } from '../utils/challenge';
+import { atlasSummary, cleanMastery, dueForReview, markFound, newlyMasteredContinents, recordAnswers } from '../utils/mastery';
 import { legTitle, makeLeg } from '../utils/tour';
 import { buySkin, equipSkin } from '../utils/shop';
 
 const BEST_KEY = 'globe-explorer:best';
 const RECENT_KEY = 'globe-explorer:recent';
 const PROFILE_KEY = 'globe-explorer:profile';
+const MASTERY_KEY = 'globe-explorer:mastery';
 
 function readJson(key) {
   try {
@@ -57,9 +59,27 @@ const fresh = {
   gain: null,
 };
 
+/** Adds a game's answers to the atlas, and what that changed, for rewards. */
+function learn(state, now) {
+  const { mastery, newlyMastered } = recordAnswers(state.mastery, state.results, now);
+  const atlas = state.atlas ?? [];
+  const summary = atlasSummary(mastery, atlas);
+  return {
+    mastery,
+    report: {
+      newCountries: newlyMastered,
+      newContinents: newlyMasteredContinents(state.mastery, mastery, atlas),
+      mastered: summary.mastered,
+      found: summary.found,
+      continentsDone: summary.continents.filter((c) => c.done).length,
+    },
+  };
+}
+
 function finish(state) {
   const total = state.results.reduce((s, r) => s + r.points, 0);
   const prev = state.best[state.mode] ?? 0;
+  const learnt = learn(state, state.startedAt || Date.now());
   const { profile, gain } = award(state.profile, {
     mode: state.mode,
     results: state.results,
@@ -69,12 +89,14 @@ function finish(state) {
     today: state.today,
     leg: state.leg,
     challenge: state.against ? verdictOf(total, state.against.score) : null,
+    mastery: learnt.report,
   });
   // A tour leg keeps its best score in the tour progress, not in the menu's best scores
   const legPrev = state.leg ? (state.profile.tour?.legs?.[`${state.leg.continent}-${state.leg.leg}`]?.best ?? 0) : 0;
   return {
     ...state,
     recent: rememberAsked(state.recent, state.results),
+    mastery: learnt.mastery,
     phase: 'summary',
     verdict: state.against ? verdictOf(total, state.against.score) : null,
     newBest: state.leg ? legPrev > 0 && total > legPrev : total > prev,
@@ -93,6 +115,8 @@ function reducer(state, action) {
         best: state.best,
         profile: state.profile,
         recent: state.recent,
+        mastery: state.mastery,
+        atlas: state.atlas,
         phase: 'playing',
         mode: action.mode,
         questions: action.questions,
@@ -128,11 +152,23 @@ function reducer(state, action) {
       return state.phase === 'playing' ? finish(state) : state;
     case 'quit':
       // Rounds already played still count as asked.
-      return { ...fresh, best: state.best, profile: state.profile, recent: state.phase === 'summary' ? state.recent : rememberAsked(state.recent, state.results) };
+      return {
+        ...fresh,
+        best: state.best,
+        profile: state.profile,
+        atlas: state.atlas,
+        recent: state.phase === 'summary' ? state.recent : rememberAsked(state.recent, state.results),
+        // answers from a quit game still teach the atlas, without rewards
+        mastery: state.phase === 'summary' ? state.mastery : recordAnswers(state.mastery, state.results, action.now ?? Date.now()).mastery,
+      };
     case 'buy':
       return { ...state, profile: buySkin(state.profile, action.id).profile };
     case 'equip':
       return { ...state, profile: equipSkin(state.profile, action.id) };
+    case 'atlas':
+      return { ...state, atlas: action.list };
+    case 'found':
+      return { ...state, mastery: markFound(state.mastery, action.code) };
     case 'challengeSent':
       return { ...state, profile: markChallengeSent(state.profile, action.today) };
     default:
@@ -156,6 +192,8 @@ function init() {
     ...fresh,
     best: best && typeof best === 'object' ? best : {},
     profile: cleanProfile(readJson(PROFILE_KEY)),
+    mastery: cleanMastery(readJson(MASTERY_KEY)),
+    atlas: [],
     recent: cleanRecent(readJson(RECENT_KEY)),
   };
 }
@@ -172,6 +210,9 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   useEffect(() => writeJson(BEST_KEY, state.best), [state.best]);
   useEffect(() => writeJson(PROFILE_KEY, state.profile), [state.profile]);
   useEffect(() => writeJson(RECENT_KEY, state.recent), [state.recent]);
+  useEffect(() => writeJson(MASTERY_KEY, state.mastery), [state.mastery]);
+  // the countries an atlas counts, for mastery rewards
+  useEffect(() => dispatch({ type: 'atlas', list: entries }), [entries]);
 
   const question = state.phase === 'playing' || state.phase === 'reveal' ? state.questions[state.index] : null;
   const cfg = state.mode ? GAME_MODES[state.mode] : null;
@@ -191,14 +232,14 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       const leg = extra;
       if (GAME_MODES[mode]?.tour) {
         if (!leg) return;
-        const questions = makeLeg(leg.continent, leg.leg, entries, rng, { shapes, recent: state.recent });
+        const questions = makeLeg(leg.continent, leg.leg, entries, rng, { shapes, recent: state.recent, review: dueForReview(state.mastery, t) });
         dispatch({ type: 'start', mode, today, leg: { continent: leg.continent, leg: leg.leg }, questions, now: t });
         return;
       }
       // the daily trip is seeded by the shared UTC day; `today` (local) is kept for streaks and dates on screen
-      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today: dailyKey(t), recent: state.recent }), now: t });
+      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today: dailyKey(t), recent: state.recent, review: dueForReview(state.mastery, t) }), now: t });
     },
-    [entries, rng, now, shapes, state.recent],
+    [entries, rng, now, shapes, state.recent, state.mastery],
   );
 
   const answer = useCallback(
@@ -244,7 +285,8 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
 
   const clue = useCallback(() => dispatch({ type: 'clue' }), []);
   const next = useCallback(() => dispatch({ type: 'next', now: now() }), [now]);
-  const quit = useCallback(() => dispatch({ type: 'quit' }), []);
+  const quit = useCallback(() => dispatch({ type: 'quit', now: now() }), [now]);
+  const found = useCallback((code) => dispatch({ type: 'found', code }), []);
   const buy = useCallback((id) => dispatch({ type: 'buy', id }), []);
   const equip = useCallback((id) => dispatch({ type: 'equip', id }), []);
   const challengeSent = useCallback(() => dispatch({ type: 'challengeSent', today: dateKey(now()) }), [now]);
@@ -279,7 +321,8 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       buy,
       equip,
       challengeSent,
+      found,
     }),
-    [state, cfg, kind, question, result, lastResult, score, limitMs, level, title, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip, challengeSent],
+    [state, cfg, kind, question, result, lastResult, score, limitMs, level, title, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip, challengeSent, found],
   );
 }

@@ -37,10 +37,19 @@ the free **REST Countries** API.
   whatever they've played before) with your score to beat, then sees who won,
   round by round, and can send it back. No accounts or server: the challenge
   sits after the `#` in the link. Beating a friend pays 25 coins
+- **My atlas (country mastery)**: every country the games ask about, with
+  found or not, mastery (five steps), answers right and the next review day.
+  A right answer moves a country up a step only when it's due, so mastery
+  takes a few days; a wrong answer drops it two steps and brings it back in a
+  later game (at most 30% of a game, never in the next few minutes, the rest
+  still in no-repeat order). The globe turns into a mastery map on the atlas
+  screen (grey, red to green, gold), and every country sheet shows its
+  mastery. Rewards: 5 coins per country mastered, 50 per continent, and four
+  stamps
 - Game feel: streak bonuses (+10% per answer from 3 in a row, up to +50%),
   score pop-ups, screen flashes, a shake for a miss, confetti, and little
   sounds made in the browser (with a mute button that is remembered)
-- A passport: XP and ten levels (Day tripper to Earth master), and twenty
+- A passport: XP and ten levels (Day tripper to Earth master), and twenty-four
   stamps to collect (seven from the World Tour), kept in the browser
 - Fresh questions: every game draws from 50 to 180 countries, and the browser
   remembers which ones you were asked lately, so new ones come first and none
@@ -206,7 +215,7 @@ report events back (`onSelect`, `onHover`), so data flows one way.
 
 ## Tests
 
-212 unit and feature tests in 11 files, plus 14 browser tests.
+226 unit and feature tests in 12 files, plus 16 browser tests.
 
 Unit and feature tests use [Vitest](https://vitest.dev) and
 [Testing Library](https://testing-library.com). jsdom (the fake browser tests
@@ -223,6 +232,7 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
 | `src/utils/challenge.test.js` | Challenge links: the same questions in every game, length, cleaned names and scores, junk links refused, reading the address, who won, Rival and Challenger stamps |
 | `src/utils/drawnGlobes.test.js` | Drawn globe maps: map layout, countries across the 180° line, every recipe paints every country, every drawn globe is its own style |
+| `src/utils/mastery.test.js` | Country mastery: steps only when due, several days to master, misses drop and come back, review order (weakest first, not straight away, at most 30%), atlas totals, continent mastery, rewards |
 | `src/utils/tour.test.js` | World Tour: continents, stars, opening legs and continents (the next day), six-day minimum, World Explorer, rewards, tour globes not for sale, every leg on the real data (six questions, right continent, no repeats) |
 | `src/utils/game.test.js` | Scoring, the real 10,000 top score, streak bonus, the shared UTC day for the daily trip, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
 | `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, coins, buying and using skins, broken stored data, country outlines |
@@ -244,6 +254,7 @@ globe, drawn in software (SwiftShader) so no graphics card is needed:
 - no WebGL: the site says so and the quiz games still work
 - World Tour: the route, flying a leg, passing the last leg of Europe (stamp, Comic pop globe, Africa's visa the next day), the prize in the shop after a reload
 - a friend challenge end to end: send a Capital Rush link, a friend in a fresh browser plays the same questions and sees who won
+- country mastery: a game fills the atlas and a sheet shows the mastery; a country missed before comes back first
 - a phone screen (390 x 844): menu, shop and World Tour sheets under the globe, a game by touch
 
 Run them with `npx playwright install chromium` once, then `npm run e2e`. To use

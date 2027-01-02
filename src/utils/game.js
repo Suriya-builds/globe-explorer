@@ -233,10 +233,10 @@ function silhouettePool(entries, shapes) {
   return known(entries).filter((e) => shapes?.has?.(e.code) && e.area >= 15_000);
 }
 
-function silhouetteQuestions(entries, shapes, rng, n, recent) {
+function silhouetteQuestions(entries, shapes, rng, n, recent, review) {
   const pool = silhouettePool(entries, shapes);
   // Flag questions give four names from the same region; swap the flag for the outline.
-  return makeRound('flags', pool, rng, n, { recent, variety: false }).map((q) => ({
+  return makeRound('flags', pool, rng, n, { recent, variety: false, review }).map((q) => ({
     id: q.id.replace('flags', 'silhouette'),
     mode: 'silhouette',
     answer: q.answer,
@@ -261,8 +261,8 @@ const STATS = {
 };
 
 /** A chain: country A is shown with its number; is B higher or lower? Then B becomes A. */
-function higherLowerQuestions(entries, rng, n, recent) {
-  const pool = freshFirst(known(entries).filter((e) => e.area > 0), rng, recent);
+function higherLowerQuestions(entries, rng, n, recent, review) {
+  const pool = freshFirst(known(entries).filter((e) => e.area > 0), rng, recent, review);
   const out = [];
   let a = pool[0];
   for (const b of pool.slice(1)) {
@@ -293,26 +293,26 @@ function higherLowerQuestions(entries, rng, n, recent) {
   return out;
 }
 
-function mysteryQuestions(entries, rng, n, recent) {
+function mysteryQuestions(entries, rng, n, recent, review) {
   const pool = quizPool(entries, 'find').filter((e) => e.region && e.languages?.length && e.capital?.[0] && e.area > 0);
-  return freshFirst(pool, rng, recent)
+  return freshFirst(pool, rng, recent, review)
     .slice(0, n)
     .map((e, i) => ({ id: `mystery-${i}`, mode: 'mystery', answer: e.code, prompt: 'Which country is this?', clues: mysteryClues(e), options: [] }));
 }
 
-export function questionsOf(kind, entries, rng, n, shapes, recent = []) {
+export function questionsOf(kind, entries, rng, n, shapes, recent = [], review = []) {
   switch (kind) {
     case 'pinpoint':
-      return makeRound('find', entries, rng, n, { recent }).map((q) => ({ ...q, mode: 'pinpoint' }));
+      return makeRound('find', entries, rng, n, { recent, review }).map((q) => ({ ...q, mode: 'pinpoint' }));
     case 'mystery':
-      return mysteryQuestions(entries, rng, n, recent);
+      return mysteryQuestions(entries, rng, n, recent, review);
     case 'silhouette':
-      return silhouetteQuestions(entries, shapes, rng, n, recent);
+      return silhouetteQuestions(entries, shapes, rng, n, recent, review);
     case 'higherlower':
-      return higherLowerQuestions(entries, rng, n, recent);
+      return higherLowerQuestions(entries, rng, n, recent, review);
     case 'flags':
     case 'capitals':
-      return makeRound(kind, entries, rng, n, { recent });
+      return makeRound(kind, entries, rng, n, { recent, review });
     default:
       return [];
   }
@@ -345,12 +345,15 @@ export function rememberAsked(recent = {}, results = []) {
  * Builds the questions for a game. `shapes` (a Map or Set of country codes
  * with an outline) is needed for Shape Shifter; `today` (YYYY-MM-DD) seeds
  * the daily trip so everyone gets the same one; `recent` (from rememberAsked)
- * puts countries the player saw lately at the back of the queue.
+ * puts countries the player saw lately at the back of the queue; `review`
+ * (country codes, weakest first) brings back a few the player has missed,
+ * at most 30% of the game.
  */
-export function makeGame(mode, entries, rng = Math.random, { shapes, today, recent = {} } = {}) {
+export function makeGame(mode, entries, rng = Math.random, { shapes, today, recent = {}, review = [] } = {}) {
   const cfg = GAME_MODES[mode];
   if (!cfg) return [];
-  if (cfg.blitz) return questionsOf('pinpoint', entries, rng, 80, shapes, recent.pinpoint).map((q, i) => ({ ...q, id: `blitz-${i}` }));
+  const due = review.slice(0, Math.ceil(cfg.rounds * 0.3));
+  if (cfg.blitz) return questionsOf('pinpoint', entries, rng, 80, shapes, recent.pinpoint, due).map((q, i) => ({ ...q, id: `blitz-${i}` }));
   if (cfg.daily) {
     const dayRng = seededRng(hashString(today ?? dateKey(Date.now())));
     const used = new Set();
@@ -363,7 +366,7 @@ export function makeGame(mode, entries, rng = Math.random, { shapes, today, rece
     }
     return out;
   }
-  return questionsOf(mode, entries, rng, cfg.rounds, shapes, recent[mode]);
+  return questionsOf(mode, entries, rng, cfg.rounds, shapes, recent[mode], due);
 }
 
 /*

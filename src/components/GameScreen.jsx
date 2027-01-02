@@ -329,6 +329,7 @@ function Summary({ game, index, muted, onTour }) {
       {game.newBest && <p className="summary__best">🏆 New personal best!</p>}
       {game.leg && gain?.leg && <LegResult game={game} gain={gain} />}
       <HeadToHead game={game} index={index} />
+      <MasteryNews gain={gain} index={index} />
 
       {gain && (
         <div className="summary__xp">
@@ -450,6 +451,27 @@ function TourActions({ game, onTour }) {
       <button type="button" className={`btn-game ${!hasNext && passed ? 'btn-game--go' : 'btn-game--ghost'}`} onClick={onTour}>
         Back to the tour
       </button>
+    </div>
+  );
+}
+
+/** Countries (and whole continents) mastered in this game. */
+function MasteryNews({ gain, index }) {
+  const news = gain?.mastery;
+  if (!news?.newCountries?.length && !news?.newContinents?.length) return null;
+  const names = news.newCountries.map((c) => index.get(c)?.name ?? c);
+  return (
+    <div className="mastery-news" role="status">
+      {names.length > 0 && (
+        <p>
+          🎓 Mastered: <strong>{names.join(', ')}</strong> (+{names.length * 5} coins)
+        </p>
+      )}
+      {news.newContinents.map((id) => (
+        <p key={id}>
+          🌐 Every country in <strong>{CONTINENT_BY_ID.get(id)?.name}</strong> mastered! (+50 coins)
+        </p>
+      ))}
     </div>
   );
 }

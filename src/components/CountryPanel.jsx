@@ -5,6 +5,7 @@ import { useCountryDetails } from '../hooks/useCountryDetails';
 import { rankFacts } from '../utils/facts';
 import { formatArea, formatCurrencies, formatList, formatNumber } from '../utils/format';
 import { sourceLine } from '../utils/dataInfo';
+import { isMastered, masteryColor, masteryPct } from '../utils/mastery';
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -13,7 +14,7 @@ const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
  * tabs with interesting facts, history and the full encyclopedia sections
  * (geography, people, government, economy and more), all inside the app.
  */
-export default function CountryPanel({ entry, index, entries = [], countriesStatus, onClose, onSelect, onRetryCountries }) {
+export default function CountryPanel({ entry, index, entries = [], countriesStatus, onClose, onSelect, onRetryCountries, mastery = null }) {
   const closeRef = useRef(null);
   const bodyRef = useRef(null);
   const details = useCountryDetails(entry?.code, Boolean(entry?.hasDetails));
@@ -71,6 +72,7 @@ export default function CountryPanel({ entry, index, entries = [], countriesStat
           ✕
         </button>
       </div>
+      {entry.hasDetails && <MasteryLine entry={mastery} />}
 
       {entry.hasDetails && tabs.length > 1 && (
         <div className="tabs" role="tablist" aria-label={`About ${entry.name}`}>
@@ -204,6 +206,25 @@ function Stat({ label, value, wide = false }) {
     <div className={`stat${wide ? ' stat--wide' : ''}`}>
       <dt>{label}</dt>
       <dd>{value}</dd>
+    </div>
+  );
+}
+
+/** How well the player knows this country, from their games. */
+function MasteryLine({ entry }) {
+  const pct = masteryPct(entry);
+  return (
+    <div className="panel__mastery" aria-label="Your mastery">
+      <span className="panel__mastery-bar" aria-hidden="true">
+        <span style={{ width: `${Math.max(pct, 4)}%`, background: masteryColor(entry) }} />
+      </span>
+      <span>
+        {!entry?.seen
+          ? 'Not asked in a game yet. Play to start learning it.'
+          : isMastered(entry)
+            ? `Mastered · ${entry.right} of ${entry.seen} answers right`
+            : `Mastery ${pct}% · ${entry.right} of ${entry.seen} answers right`}
+      </span>
     </div>
   );
 }

@@ -180,7 +180,9 @@ h1, h2, h3 { font-weight: 400; }
   background: var(--night); color: var(--sun); font-family: var(--display); font-size: 1.05rem;
 }
 .player__passport:hover { background: #1d2a8f; }
-.player__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.player__row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.player__atlas { background: var(--mint); color: var(--ink); }
+.player__atlas:hover { background: #5be6b2; }
 .player__shop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--sun); color: var(--ink); }
 .player__shop:hover { background: #ffd866; }
 
@@ -343,6 +345,38 @@ h1, h2, h3 { font-weight: 400; }
 .versus__rounds .is-ahead { color: var(--ink); font-weight: 900; }
 .versus__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .versus__bonus { margin: 8px 0 0; text-align: center; font-weight: 900; color: #b36b00; }
+
+/* ---------- My atlas (country mastery) ---------- */
+.atlas__totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.atlas__totals div { display: grid; justify-items: center; padding: 10px 6px; border-radius: 14px; background: var(--paper-2); border: 2.5px solid var(--ink); }
+.atlas__totals strong { font-family: var(--display); font-size: 1.6rem; line-height: 1; }
+.atlas__totals span { font-weight: 800; font-size: 0.78rem; color: var(--ink-soft); text-align: center; }
+.atlas__lede { margin: 0 0 12px; font-weight: 700; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.4; }
+.atlas__tabs { position: sticky; top: 74px; z-index: 1; display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 10px; background: var(--paper); scrollbar-width: none; }
+.atlas__tabs button { flex: none; padding: 6px 10px; border-radius: 99px; border: 2.5px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 0.85rem; }
+.atlas__tabs button.is-on { background: var(--sun); box-shadow: 0 3px 0 var(--ink); }
+.atlas__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.atlas__row {
+  width: 100%; display: grid; grid-template-columns: 36px 1fr 90px; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 8px 10px; border-radius: 12px; border: 0; background: var(--paper-2); text-align: left;
+}
+.atlas__row:hover { background: #e6e9ff; }
+.atlas__row.is-unmet { opacity: 0.6; }
+.atlas__flag { grid-row: 1 / 3; width: 36px; height: 24px; object-fit: cover; border-radius: 4px; border: 2px solid var(--ink); font-size: 20px; line-height: 24px; text-align: center; }
+.atlas__name { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas__bar { grid-column: 3; grid-row: 1; height: 10px; border-radius: 99px; background: rgba(22, 25, 74, 0.12); overflow: hidden; border: 2px solid var(--ink); }
+.atlas__bar span { display: block; height: 100%; }
+.atlas__meta { grid-column: 2 / 4; font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+.panel__mastery { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; margin: 0 16px 10px; padding: 8px 12px; border-radius: 12px; background: var(--paper-2); font-weight: 800; font-size: 0.85rem; }
+.panel__mastery-bar { height: 10px; border-radius: 99px; background: rgba(22, 25, 74, 0.12); border: 2px solid var(--ink); overflow: hidden; }
+.panel__mastery-bar span { display: block; height: 100%; }
+.mastery-news { margin: 10px 0 4px; padding: 10px 14px; border-radius: 16px; border: var(--line); background: #fff7d6; font-weight: 800; }
+.mastery-news p { margin: 0; line-height: 1.4; }
+.mastery-news p + p { margin-top: 4px; }
+@media (min-width: 901px) {
+  .screen-atlas .globe-layer { transform: translateX(-24%); }
+}
+.screen-atlas .credits { display: none; }
 
 /* ---------- World Tour screen ---------- */
 .tour__sub { margin: 4px 0 0; color: #e8ecff; font-weight: 800; font-size: 0.9rem; }
@@ -812,6 +846,11 @@ h1, h2, h3 { font-weight: 400; }
   .screen-shop .globe-layer { transform: translateY(-27%); }
   .boarding { width: 100%; transform: none; flex: none; }
   .challenge-card { width: 100%; transform: none; flex: none; }
+  .atlas { top: auto; height: 62%; bottom: 0; left: 0; right: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  .atlas .passport__cover { padding: 12px 16px; }
+  .atlas .passport__cover h2 { font-size: 1.5rem; }
+  .atlas__tabs { top: 60px; }
+  .screen-atlas .globe-layer { transform: translateY(-28%); }
   .tour { top: auto; height: 60%; bottom: 0; left: 0; right: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
   .tour .passport__cover { padding: 12px 16px; }
   .tour .passport__cover h2 { font-size: 1.5rem; }

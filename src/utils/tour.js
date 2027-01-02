@@ -161,14 +161,16 @@ export function continentEntries(entries, continent) {
  * no country asked twice. A kind that runs short (a small continent) is
  * topped up with flag and capital questions.
  */
-export function makeLeg(continent, leg, entries, rng = Math.random, { shapes, recent = {} } = {}) {
+export function makeLeg(continent, leg, entries, rng = Math.random, { shapes, recent = {}, review = [] } = {}) {
   const spec = LEGS[leg - 1];
   if (!spec || !CONTINENT_BY_ID.has(continent)) return [];
   const pool = continentEntries(entries, continent);
   const used = new Set();
   const out = [];
+  const inPool = new Set(pool.map((e) => e.code));
+  const due = review.filter((c) => inPool.has(c)).slice(0, 2); // a couple of missed countries from this continent come back
   const take = (kind, n) => {
-    const got = questionsOf(kind, pool, rng, n + 4, shapes, recent[kind]);
+    const got = questionsOf(kind, pool, rng, n + 4, shapes, recent[kind], due);
     for (const q of got) {
       if (n <= 0 || out.length >= LEG_LENGTH) break;
       const who = q.subject ?? q.answer;

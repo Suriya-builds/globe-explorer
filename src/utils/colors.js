@@ -1,3 +1,4 @@
+import { MASTERY_COLORS, masteryColor } from './mastery';
 /**
  * How countries are coloured on the globe. Three modes:
  *   - "satellite":  no colour, the real Earth shows through (only borders drawn)
@@ -9,6 +10,7 @@ export const COLOR_MODES = {
   satellite: 'Satellite',
   region: 'Region',
   population: 'Population',
+  mastery: 'Mastery',
 };
 
 export const QUIZ_RIGHT_COLOR = '#2fd99b';
@@ -51,7 +53,8 @@ export function regionColor(region) {
 }
 
 /** Colour for one country entry (or undefined entry) in the given mode. */
-export function countryColor(entry, mode) {
+export function countryColor(entry, mode, masteryEntry) {
+  if (mode === 'mastery') return masteryColor(masteryEntry);
   if (!entry) return UNKNOWN_COLOR;
   return mode === 'population' ? populationColor(entry.population) : regionColor(entry.region);
 }
@@ -65,6 +68,15 @@ export function withAlpha(hex, alpha) {
 /** Legend rows for the current mode. */
 export function legendFor(mode) {
   if (mode === 'satellite') return [];
+  if (mode === 'mastery') {
+    return [
+      { label: 'Not met', color: masteryColor(null) },
+      { label: 'Learning', color: MASTERY_COLORS[1] },
+      { label: 'Good', color: MASTERY_COLORS[3] },
+      { label: 'Strong', color: MASTERY_COLORS[4] },
+      { label: 'Mastered', color: MASTERY_COLORS[5] },
+    ];
+  }
   if (mode === 'population') {
     return [1e5, 1e6, 1e7, 1e8, 1e9].map((p) => ({
       label: p >= 1e9 ? '1B+' : p >= 1e6 ? `${p / 1e6}M` : `${p / 1e3}K`,
