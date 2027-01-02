@@ -15,7 +15,8 @@
     "demo-data": "node scripts/make-demo-data.mjs",
     "encyclopedia": "node scripts/make-encyclopedia.mjs",
     "build:demo": "vite build --mode demo",
-    "build:site": "node scripts/prepare-demo.mjs && vite build --mode demo"
+    "build:site": "node scripts/prepare-demo.mjs && vite build --mode demo",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

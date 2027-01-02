@@ -7,6 +7,7 @@ import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
 import Shop from './components/Shop';
 import { SKIN_BY_ID } from './utils/shop';
+import { SNAPSHOT_POPULATION_YEAR } from './utils/dataInfo';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Banner, ErrorCard, Loader } from './components/StatusMessage';
 import { useCountryData } from './hooks/useCountryData';
@@ -261,7 +262,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           {usesSnapshot() ? (
             <>
               Data: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">mledoze/countries</a>{' '}
-              (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>) ·
+              (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>), population est. {SNAPSHOT_POPULATION_YEAR} ·
             </>
           ) : (
             <>

@@ -198,3 +198,11 @@ describe('emojiToCode', () => {
     expect(emojiToCode(undefined)).toBeNull();
   });
 });
+
+describe('sourceLine', () => {
+  it('says how old the facts are and where the population comes from', async () => {
+    const { sourceLine } = await import('./dataInfo');
+    expect(sourceLine({ updated: '2026-09-11' })).toBe('Facts: The World Factbook, as of 11 September 2026. Population: REST Countries, live.');
+    expect(sourceLine(null)).toBe('Population: REST Countries, live.');
+  });
+});

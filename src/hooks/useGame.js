@@ -10,7 +10,8 @@ import {
   grade,
   makeGame,
   questionSeconds,
-  streakBonus,
+  cappedPoints,
+  dailyKey,
   rememberAsked,
 } from '../utils/game';
 import { award, cleanProfile, levelOf } from '../utils/profile';
@@ -91,8 +92,9 @@ function reducer(state, action) {
     case 'result': {
       if (state.phase !== 'playing') return state;
       const streak = action.result.correct ? state.streak + 1 : 0;
-      const bonus = streakBonus(action.result.points, streak);
-      const result = { ...action.result, base: action.result.points, bonus, points: action.result.points + bonus, streak };
+      const soFar = state.results.reduce((s, r) => s + r.points, 0);
+      const { base, bonus, points, capped } = cappedPoints(soFar, action.result.points, streak);
+      const result = { ...action.result, base, bonus, points, capped, streak };
       const moved = { ...state, results: [...state.results, result], streak, bestStreak: Math.max(state.bestStreak, streak) };
       if (GAME_MODES[state.mode].blitz) {
         // Map Blitz keeps going with no pause; the clock runs for the whole game
@@ -167,7 +169,8 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
     (mode) => {
       const t = now();
       const today = dateKey(t);
-      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today, recent: state.recent }), now: t });
+      // the daily trip is seeded by the shared UTC day; `today` (local) is kept for streaks and dates on screen
+      dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today: dailyKey(t), recent: state.recent }), now: t });
     },
     [entries, rng, now, shapes, state.recent],
   );

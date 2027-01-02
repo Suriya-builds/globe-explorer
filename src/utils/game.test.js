@@ -226,3 +226,42 @@ describe('no repeats', () => {
     expect(makeRound('flags', pool, seededRng(2), 6, { variety: false }).every((q) => !q.reverse)).toBe(true);
   });
 });
+
+describe('the 10,000 top score is real', () => {
+  it('adds base points and streak bonus until the game reaches 10,000, then nothing more', async () => {
+    const { cappedPoints } = await import('./game');
+    expect(cappedPoints(0, 1000, 1)).toEqual({ base: 1000, bonus: 0, points: 1000, capped: false });
+    expect(cappedPoints(0, 1000, 5)).toEqual({ base: 1000, bonus: 300, points: 1300, capped: false });
+    expect(cappedPoints(9500, 1000, 5)).toEqual({ base: 500, bonus: 0, points: 500, capped: true });
+    expect(cappedPoints(9000, 800, 4)).toEqual({ base: 800, bonus: 160, points: 960, capped: false });
+    expect(cappedPoints(9900, 100, 6)).toEqual({ base: 100, bonus: 0, points: 100, capped: true });
+    expect(cappedPoints(10000, 1000, 9).points).toBe(0);
+  });
+
+  it('a perfect, instant run of every mode adds up to exactly 10,000, not more', async () => {
+    const { cappedPoints, choicePoints, globePoints, KINDS } = await import('./game');
+    for (const mode of [...MODE_ORDER]) {
+      const cfg = GAME_MODES[mode];
+      const rounds = cfg.blitz ? 40 : cfg.rounds; // Map Blitz: twice the 20 finds that make 10,000
+      let total = 0;
+      for (let i = 0; i < rounds; i++) {
+        const onGlobe = KINDS[mode]?.onGlobe || cfg.blitz;
+        const base = onGlobe ? globePoints(mode, { correct: true }) : choicePoints(mode, { correct: true, msLeft: 60_000 });
+        total += cappedPoints(total, base, i + 1).points;
+      }
+      expect(total, mode).toBe(MAX_SCORE);
+    }
+  });
+});
+
+describe('daily trip day', () => {
+  it('uses the UTC day, so players in every time zone get the same trip at the same moment', async () => {
+    const { dailyKey } = await import('./game');
+    // 2 Jan 2027, 02:00 in India is still 1 Jan in UTC
+    const ms = Date.UTC(2027, 0, 1, 20, 30);
+    expect(dailyKey(ms)).toBe('2027-01-01');
+    const a = makeGame('daily', pool, seededRng(1), { today: dailyKey(ms) }).map((q) => q.subject ?? q.answer);
+    const b = makeGame('daily', pool, seededRng(99), { today: dailyKey(ms + 60_000) }).map((q) => q.subject ?? q.answer);
+    expect(a).toEqual(b);
+  });
+});

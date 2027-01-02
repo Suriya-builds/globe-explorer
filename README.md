@@ -80,6 +80,7 @@ npm test           # run all tests once
 npm run test:watch # re-run tests as you edit
 npm run coverage   # tests + coverage report (in ./coverage)
 npm run lint       # check code style and React hook rules
+npm run e2e        # browser tests on the real site build (see Tests)
 npm run build      # production build into ./dist
 npm run preview    # serve the production build locally
 ```
@@ -188,7 +189,9 @@ report events back (`onSelect`, `onHover`), so data flows one way.
 
 ## Tests
 
-Tests use [Vitest](https://vitest.dev) and
+180 unit and feature tests in 8 files, plus 9 browser tests.
+
+Unit and feature tests use [Vitest](https://vitest.dev) and
 [Testing Library](https://testing-library.com). jsdom (the fake browser tests
 run in) has no WebGL, so tests replace `react-globe.gl` with a small fake in
 `src/test/FakeGlobe.jsx` that renders each country as a button and records
@@ -201,14 +204,32 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/utils/webgl.test.js` | WebGL detection |
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
-| `src/utils/game.test.js` | Scoring, streak bonus, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
+| `src/utils/game.test.js` | Scoring, the real 10,000 top score, streak bonus, the shared UTC day for the daily trip, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
 | `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, coins, buying and using skins, broken stored data, country outlines |
 | `src/utils/features.test.js` | Question rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
 | `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP, coins and stamps, quit), sound button, passport, skin shop, smooth globe controls |
 | `src/App.test.jsx` | Whole-app flows: menu, load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and the build on
-every push to `main` and on pull requests.
+### Browser tests
+
+`e2e/` holds [Playwright](https://playwright.dev) tests that build the real
+site (`npm run build:site`), serve it, and play it in Chromium with the real 3D
+globe, drawn in software (SwiftShader) so no graphics card is needed:
+
+- the globe draws, and every game and the daily trip start
+- a full Flag Frenzy game pays coins and XP, and a refresh keeps them
+- a perfect, fast Capital Rush run never goes over 10,000
+- the timer running out, and a double tap counting once
+- tapping the real globe in Pinpoint
+- no WebGL: the site says so and the quiz games still work
+- a phone screen (390 x 844): menu, shop sheet under the globe, a game by touch
+
+Run them with `npx playwright install chromium` once, then `npm run e2e`. To use
+a Chromium you already have, set `CHROMIUM_PATH` to it.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, unit tests and the build,
+and the browser tests in a second job, on every push to `main` and on pull
+requests.
 
 ## Credits
 

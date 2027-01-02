@@ -107,7 +107,24 @@ export function streakBonus(points, streak) {
   return Math.round(points * 0.1 * Math.min(streak - 2, 5));
 }
 
-/** Today's date as YYYY-MM-DD in the player's own time zone. */
+/**
+ * Points a round actually adds: its base points plus the streak bonus, but
+ * never past MAX_SCORE for the game, so "out of 10,000" is the real top score
+ * (a fast, perfect run reaches it a little early; Map Blitz tops out at 20 finds).
+ */
+export function cappedPoints(scoreSoFar, base, streak) {
+  const room = Math.max(0, MAX_SCORE - scoreSoFar);
+  const kept = Math.min(Math.max(0, base), room);
+  const bonus = Math.min(streakBonus(base, streak), room - kept);
+  return { base: kept, bonus, points: kept + bonus, capped: kept + bonus < base + streakBonus(base, streak) };
+}
+
+/** The daily trip's day as YYYY-MM-DD in UTC, so everyone in the world gets the same trip at the same moment. */
+export function dailyKey(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** Today's date as YYYY-MM-DD in the player's own time zone (for display and daily streaks). */
 export function dateKey(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

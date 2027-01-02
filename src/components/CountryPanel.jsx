@@ -4,6 +4,7 @@ import { useArticle } from '../hooks/useArticle';
 import { useCountryDetails } from '../hooks/useCountryDetails';
 import { rankFacts } from '../utils/facts';
 import { formatArea, formatCurrencies, formatList, formatNumber } from '../utils/format';
+import { sourceLine } from '../utils/dataInfo';
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -135,6 +136,7 @@ export default function CountryPanel({ entry, index, entries = [], countriesStat
             ))}
           </dl>
         )}
+        {entry.hasDetails && <p className="panel__source">{sourceLine(data?.source)}</p>}
       </div>
     </aside>
   );

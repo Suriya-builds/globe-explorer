@@ -275,6 +275,7 @@ function RoundResult({ game, q, index, entries, name, onLearn }) {
           🔥 Streak of {r.streak}: +{formatNumber(r.bonus)} bonus
         </p>
       )}
+      {r.capped && <p className="result__streak">🏆 You’ve reached the 10,000 top score for this game.</p>}
       {fact && (
         <p className="result__fact">
           <strong>{fact.lead}:</strong> {fact.text}
