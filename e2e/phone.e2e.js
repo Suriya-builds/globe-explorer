@@ -23,3 +23,14 @@ test('on a phone: menu, shop as a sheet under the globe, and a game by touch', a
   await page.getByRole('region', { name: 'Question' }).getByRole('list').getByRole('button').first().tap();
   await expect(page.getByRole('button', { name: 'Next round' })).toBeVisible();
 });
+
+test('on a phone: the World Tour is a sheet under the globe', async ({ page }) => {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Start the tour' }).tap();
+  const tour = page.getByRole('region', { name: 'World Tour' });
+  await expect(tour).toBeVisible();
+  const box = await tour.boundingBox();
+  expect(box.y).toBeGreaterThan(844 * 0.3);
+  await tour.getByRole('button', { name: 'Fly: Europe leg 1' }).tap();
+  await expect(page.getByRole('group', { name: 'Game status' })).toContainText('Round 1/6');
+});

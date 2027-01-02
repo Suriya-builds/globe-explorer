@@ -364,3 +364,46 @@ describe('game', () => {
     expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
   });
 });
+
+describe('World Tour', () => {
+  it('opens from the menu, shows the route, and draws the journey on the globe', async () => {
+    const user = userEvent.setup();
+    mockNetwork();
+    render(<App />);
+    await screen.findByTestId('polygon-India');
+    await user.click(await screen.findByRole('button', { name: 'Start the tour' }));
+    const tour = screen.getByRole('region', { name: 'World Tour' });
+    const route = within(tour).getByRole('list', { name: 'Route' });
+    expect(within(route).getAllByRole('listitem').filter((li) => li.classList.contains('ticket'))).toHaveLength(6);
+    expect(within(tour).getByRole('button', { name: /^Europe: Now boarding/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(tour).getByRole('button', { name: 'Fly: Europe leg 1' })).toBeEnabled();
+    expect(within(tour).queryByRole('button', { name: 'Fly: Europe leg 2' })).toBeNull();
+    const props = globeCalls.lastProps;
+    expect(props.labelsData.map((l) => l.name)).toEqual(['Europe', 'Africa', 'Asia', 'Oceania', 'South America', 'North America']);
+    expect(props.arcsData).toHaveLength(5);
+    // the camera moves to the continent, and a locked one can be looked at
+    await user.click(within(tour).getByRole('button', { name: /^Asia: Later on the route/ }));
+    expect(within(tour).getByText('Finish the continents before this one to fly here.')).toBeInTheDocument();
+    expect(globeCalls.pointOfView).toHaveBeenLastCalledWith(expect.objectContaining({ lat: 32, lng: 92 }), expect.any(Number));
+    await user.click(within(tour).getByRole('button', { name: 'Back to games' }));
+    expect(screen.getByRole('list', { name: 'Game modes' })).toBeInTheDocument();
+  });
+
+  it('shows saved progress on the menu’s boarding pass', async () => {
+    localStorage.setItem('globe-explorer:profile', JSON.stringify({ tour: { legs: { 'europe-1': { best: 9000 } }, done: {} } }));
+    mockNetwork();
+    render(<App />);
+    expect(await screen.findByText('Next stop: Europe, leg 2 of 5.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the tour' })).toBeInTheDocument();
+  });
+
+  it('tour globes show as prizes in the shop, not for sale', async () => {
+    const user = userEvent.setup();
+    mockNetwork();
+    render(<App />);
+    await screen.findByTestId('polygon-India');
+    await user.click(screen.getByRole('button', { name: /^Shop/ }));
+    expect(screen.getByLabelText('Golden globe: earned on the World Tour')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Buy Golden globe/ })).toBeNull();
+  });
+});

@@ -6,6 +6,9 @@ import MainMenu from './components/MainMenu';
 import GameScreen from './components/GameScreen';
 import Passport from './components/Passport';
 import Shop from './components/Shop';
+import Tour from './components/Tour';
+import { CONTINENTS, CONTINENT_BY_ID, continentOf, tourView } from './utils/tour';
+import { dateKey } from './utils/game';
 import { SKIN_BY_ID } from './utils/shop';
 import { SNAPSHOT_POPULATION_YEAR } from './utils/dataInfo';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -43,6 +46,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
   const [hoveredCode, setHoveredCode] = useState(null);
   const [selectedCode, setSelectedCode] = useState(null);
   const [muted, setMuted] = useState(readMuted);
+  // The continent open on the tour screen (null: the one the player is on)
+  const [tourPick, setTourPick] = useState(null);
 
   const entries = useMemo(() => [...index.values()], [index]);
   const outlines = useMemo(() => outlineMap(features), [features]);
@@ -67,15 +72,42 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     return from && to ? { from, to } : null;
   }, [result, index]);
 
+  const now = gameOptions.now ?? Date.now;
+  const tour = useMemo(() => tourView(game.profile.tour, dateKey(now())), [game.profile.tour, now]);
+  const onTour = screen === 'tour';
+  const tourContinent = onTour ? (CONTINENT_BY_ID.get(tourPick) ?? tour.current ?? CONTINENTS[0]) : null;
+
+  // The route on the globe: a name at each continent and arcs between them
+  const journey = useMemo(() => {
+    if (!onTour) return null;
+    const states = new Map(tour.continents.map((c) => [c.id, c.state]));
+    const stops = CONTINENTS.map((c) => ({ ...c.hub, name: c.name, state: states.get(c.id), current: c.id === tourContinent?.id }));
+    const arcs = CONTINENTS.slice(1).map((c, i) => {
+      const from = CONTINENTS[i];
+      const flown = states.get(from.id) === 'done' && states.get(c.id) === 'done';
+      const next = states.get(from.id) === 'done' && states.get(c.id) !== 'done';
+      return { from: from.hub, to: c.hub, state: flown ? 'flown' : next ? 'next' : 'later' };
+    });
+    return { stops, arcs };
+  }, [onTour, tour, tourContinent]);
+  const highlight = useMemo(() => {
+    if (!tourContinent) return null;
+    return { color: tourContinent.color, codes: new Set(entries.filter((e) => continentOf(e) === tourContinent.id).map((e) => e.code)) };
+  }, [tourContinent, entries]);
+
+  const narrow = width < 700;
   const focusCode = inGame ? (game.result ? (game.result.subject ?? game.result.answer) : null) : screen === 'explore' ? selectedCode : null;
   const focusEntry = focusCode ? index.get(focusCode) : null;
   const selected = screen === 'explore' && selectedCode ? index.get(selectedCode) : null;
 
   // Camera target. Memoised so the globe only flies when the target changes.
   const focus = useMemo(
-    () => (focusEntry?.center ? { lat: focusEntry.center.lat, lng: focusEntry.center.lng } : null),
+    () => {
+      if (tourContinent) return { ...tourContinent.hub, altitude: narrow ? 3.4 : 2.3, noRing: true };
+      return focusEntry?.center ? { lat: focusEntry.center.lat, lng: focusEntry.center.lng } : null;
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng],
+    [focusCode, focusEntry?.center?.lat, focusEntry?.center?.lng, tourContinent?.id, narrow],
   );
 
   const explore = useCallback((code = null) => {
@@ -98,6 +130,16 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     setScreen('game');
     game.start(mode);
   };
+  const openTour = () => {
+    game.quit();
+    setSelectedCode(null);
+    setScreen('tour');
+  };
+  const fly = (continent, leg) => {
+    setTourPick(continent);
+    setScreen('game');
+    game.start('tour', { continent, leg });
+  };
   const learn = (code) => {
     game.quit();
     explore(code);
@@ -107,16 +149,20 @@ export default function App({ gameOptions = NO_OPTIONS }) {
     (code) => {
       if (screen === 'game') {
         if (game.awaitingGlobe) game.answer(code);
+      } else if (screen === 'tour') {
+        // on the tour, tapping a country opens its continent's boarding pass
+        const continent = continentOf(index.get(code));
+        if (continent) setTourPick(continent);
       } else explore(code);
     },
-    [screen, game, explore],
+    [screen, game, explore, index],
   );
 
   // Back to the menu when a game is quit from its own screen.
   const gameGone = screen === 'game' && game.phase === 'idle';
 
   // Spin while nothing needs the user's eye on one spot.
-  const spinning = autoRotate && !selectedCode && !hoveredCode && !inGame;
+  const spinning = autoRotate && !selectedCode && !hoveredCode && !inGame && !onTour;
 
   const tried = screen === 'shop' && preview ? SKIN_BY_ID.get(preview) : null;
   const looks = tried ? { ...game.profile.equipped, [tried.slot]: tried.id } : game.profile.equipped;
@@ -158,6 +204,8 @@ export default function App({ gameOptions = NO_OPTIONS }) {
             showLabels={!inGame}
             globeSkin={looks.globe}
             pinSkin={looks.pin}
+            journey={journey}
+            highlight={highlight}
             zoomable={screen !== 'menu' && !gameGone && screen !== 'passport' && screen !== 'shop'}
           />
         </Suspense>
@@ -213,8 +261,14 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           onPassport={() => setScreen('passport')}
           coins={game.profile.coins}
           onShop={() => setScreen('shop')}
+          tour={tour}
+          onTour={openTour}
           now={gameOptions.now}
         />
+      )}
+
+      {onTour && (
+        <Tour view={tour} selected={tourContinent?.id} onSelect={setTourPick} onFly={fly} onClose={toMenu} globeOk={webglOk} />
       )}
 
       {passport && <Passport profile={game.profile} best={game.best} onClose={toMenu} />}
@@ -229,6 +283,7 @@ export default function App({ gameOptions = NO_OPTIONS }) {
           entries={entries}
           outlines={outlines}
           onLearn={learn}
+          onTour={openTour}
           muted={muted}
           onToggleMute={toggleMute}
           now={gameOptions.now}

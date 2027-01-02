@@ -291,6 +291,70 @@ h1, h2, h3 { font-weight: 400; }
 .stamp.is-fresh:nth-child(3) { animation-delay: 0.3s; }
 @keyframes thunk { from { opacity: 0; transform: scale(2.2) rotate(18deg); } }
 
+/* ---------- World Tour boarding pass (menu) ---------- */
+.boarding {
+  grid-column: 2; grid-row: 2; justify-self: end; align-self: start; width: min(360px, 100%);
+  display: grid; grid-template-columns: 1fr 96px; border-radius: 18px; border: var(--line); box-shadow: 0 6px 0 var(--ink);
+  background: var(--paper); transform: rotate(1.2deg); overflow: hidden;
+}
+.boarding__main { padding: 14px 16px; display: grid; gap: 6px; justify-items: start; }
+.boarding__kicker { margin: 0; font-weight: 900; font-size: 0.78rem; color: var(--blue); letter-spacing: 0.04em; }
+.boarding__title { margin: 0; font-family: var(--display); font-size: 1.7rem; line-height: 1; color: var(--ink); }
+.boarding__blurb { margin: 0 0 4px; font-weight: 700; font-size: 0.9rem; line-height: 1.35; color: var(--ink-soft); }
+.boarding__stub {
+  position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 10px 6px;
+  background: var(--sun); border-left: 3px dashed var(--ink);
+}
+.boarding__stub::before, .boarding__stub::after {
+  content: ''; position: absolute; left: -12px; width: 20px; height: 20px; border-radius: 50%; background: var(--night); border: var(--line);
+}
+.boarding__stub::before { top: -12px; }
+.boarding__stub::after { bottom: -12px; }
+.boarding__big { font-family: var(--display); font-size: 1.9rem; line-height: 1; }
+.boarding__small { font-weight: 800; font-size: 0.75rem; }
+.boarding__stars { margin-top: 4px; font-family: var(--display); font-size: 1.05rem; color: #b36b00; }
+
+/* ---------- World Tour screen ---------- */
+.tour__sub { margin: 4px 0 0; color: #e8ecff; font-weight: 800; font-size: 0.9rem; }
+.tour__lede { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.45; }
+.tour__banner { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; border: 2.5px solid var(--ink); background: var(--paper-2); font-weight: 800; }
+.tour__banner--gold { background: #fff3b0; border-color: #c58a00; }
+.tour__route { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ticket { border-radius: 16px; border: var(--line); background: var(--paper); box-shadow: 0 4px 0 var(--ink); overflow: hidden; }
+.ticket__head {
+  width: 100%; display: grid; grid-template-columns: 44px 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+  padding: 10px 14px; border: 0; background: linear-gradient(90deg, var(--c) 0 10px, transparent 10px); text-align: left;
+}
+.ticket__icon { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--paper-2); border: 2.5px solid var(--ink); font-size: 1.4rem; }
+.ticket__name { font-family: var(--display); font-size: 1.3rem; line-height: 1.1; }
+.ticket__state { grid-column: 2; font-weight: 800; font-size: 0.82rem; color: var(--ink-soft); }
+.ticket__count { grid-column: 3; grid-row: 1 / 3; font-family: var(--display); font-size: 1rem; color: var(--ink-soft); }
+.ticket--done .ticket__state { color: #1f8a5b; }
+.ticket--open .ticket__state { color: var(--red); }
+.ticket--locked { background: var(--paper-2); }
+.ticket--locked .ticket__name { color: var(--ink-soft); }
+.ticket.is-shown { box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--c); }
+.ticket__note { margin: 0; padding: 0 14px 12px; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); }
+.legs { list-style: none; margin: 0; padding: 4px 12px 12px; display: grid; gap: 6px; border-top: 2px dashed rgba(22, 25, 74, 0.25); }
+.leg { display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--paper-2); }
+.leg--open { background: #fff7d6; outline: 2.5px solid var(--ink); }
+.leg--locked { opacity: 0.55; }
+.leg__icon { font-size: 1.2rem; text-align: center; }
+.leg__text { display: grid; min-width: 0; }
+.leg__name { font-weight: 900; line-height: 1.2; }
+.leg__meta { font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); }
+.tour-stars, .leg-result__stars { letter-spacing: 1px; color: rgba(22, 25, 74, 0.2); font-size: 1.05rem; }
+.tour-stars .is-on, .leg-result__stars .is-on { color: var(--sun); -webkit-text-stroke: 1px var(--ink); }
+.leg-result { margin: 10px 0 4px; padding: 12px 14px; border-radius: 16px; border: var(--line); background: #e9fff6; text-align: center; }
+.leg-result.is-short { background: #fff0f1; }
+.leg-result__stars { margin: 0; font-size: 2.2rem; line-height: 1; }
+.leg-result__line { margin: 6px 0 0; font-weight: 900; }
+.leg-result__stamped { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff3b0; border: 2.5px dashed #c58a00; font-weight: 700; line-height: 1.4; }
+@media (min-width: 901px) {
+  .screen-tour .globe-layer { transform: translateX(-22%); }
+}
+.screen-tour .credits { display: none; }
+
 /* ---------- Passport screen ---------- */
 .passport {
   position: absolute; z-index: 5; top: 84px; bottom: 20px; right: 24px; width: min(560px, calc(100% - 32px));
@@ -715,6 +779,11 @@ h1, h2, h3 { font-weight: 400; }
   .shop .passport__cover h2 { font-size: 1.5rem; }
   .shop__try { top: 60px; }
   .screen-shop .globe-layer { transform: translateY(-27%); }
+  .boarding { width: 100%; transform: none; flex: none; }
+  .tour { top: auto; height: 60%; bottom: 0; left: 0; right: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  .tour .passport__cover { padding: 12px 16px; }
+  .tour .passport__cover h2 { font-size: 1.5rem; }
+  .screen-tour .globe-layer { transform: translateY(-28%); }
 }
 
 /* ---------- Phones ---------- */

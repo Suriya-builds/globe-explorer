@@ -69,6 +69,8 @@ export default function GlobeView({
   zoomable = true,
   globeSkin = 'globe-classic',
   pinSkin = 'pin-sun',
+  journey = null,
+  highlight = null,
 }) {
   const style = GLOBE_STYLES[globeSkin] ?? GLOBE_STYLES['globe-classic'];
   const pin = PIN_STYLES[pinSkin] ?? PIN_STYLES['pin-sun'];
@@ -161,17 +163,32 @@ export default function GlobeView({
   // Fly the camera to the selected country.
   useEffect(() => {
     if (!focus) return;
-    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: 1.7 }, reducedMotion ? 0 : 1500);
+    globeRef.current?.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: focus.altitude ?? 1.7 }, reducedMotion ? 0 : 1500);
   }, [focus, reducedMotion]);
 
   // A pulsing ring marks the selected country (also works for tiny countries with no shape).
-  const rings = useMemo(() => (focus ? [{ lat: focus.lat, lng: focus.lng }] : []), [focus]);
+  const rings = useMemo(() => (focus && !focus.noRing ? [{ lat: focus.lat, lng: focus.lng }] : []), [focus]);
 
-  // A dashed arc from the guess to the right answer after a globe round.
-  const arcs = useMemo(
-    () => (arc ? [{ startLat: arc.from.lat, startLng: arc.from.lng, endLat: arc.to.lat, endLng: arc.to.lng }] : []),
-    [arc],
-  );
+  // A dashed arc from the guess to the right answer after a globe round,
+  // and on the World Tour the flight path between continents: flown legs in
+  // solid gold, the next flight dashed and moving, the rest faint.
+  const arcs = useMemo(() => {
+    const out = [];
+    if (arc) out.push({ startLat: arc.from.lat, startLng: arc.from.lng, endLat: arc.to.lat, endLng: arc.to.lng, color: pin.arc, dash: 0.35, gap: 0.08, time: 1600 });
+    for (const a of journey?.arcs ?? []) {
+      const look =
+        a.state === 'flown'
+          ? { color: ['rgba(255, 200, 61, 0.95)', 'rgba(255, 236, 160, 0.95)'], dash: 1, gap: 0, time: 0, stroke: 0.9 }
+          : a.state === 'next'
+            ? { color: ['rgba(255, 255, 255, 0.95)', 'rgba(255, 200, 61, 0.95)'], dash: 0.25, gap: 0.12, time: 2200, stroke: 0.7 }
+            : { color: 'rgba(255, 255, 255, 0.35)', dash: 0.08, gap: 0.08, time: 0, stroke: 0.4 };
+      out.push({ startLat: a.from.lat, startLng: a.from.lng, endLat: a.to.lat, endLng: a.to.lng, ...look });
+    }
+    return out;
+  }, [arc, journey, pin]);
+
+  // Continent names on the tour route
+  const labels = useMemo(() => journey?.stops ?? [], [journey]);
 
   const markColor = (code) => {
     const mark = code && marks?.[code];
@@ -185,6 +202,7 @@ export default function GlobeView({
     const marked = markColor(code);
     if (marked) return marked;
     if (code && code === selectedCode) return withAlpha(SELECTED_COLOR, satellite ? 0.5 : 0.9);
+    if (code && highlight?.codes?.has(code)) return withAlpha(highlight.color, 0.45);
     if (code && code === hoveredCode) return withAlpha(HOVER_COLOR, satellite ? 0.35 : 0.9);
     return satellite ? 'rgba(0, 0, 0, 0)' : withAlpha(countryColor(index.get(code), colorMode), 0.6);
   };
@@ -230,12 +248,21 @@ export default function GlobeView({
       ringPropagationSpeed={reducedMotion ? 0 : 2.5}
       ringRepeatPeriod={900}
       arcsData={arcs}
-      arcColor={() => pin.arc}
-      arcStroke={0.6}
+      arcColor={(d) => d.color}
+      arcStroke={(d) => d.stroke ?? 0.6}
       arcAltitudeAutoScale={0.4}
-      arcDashLength={0.35}
-      arcDashGap={0.08}
-      arcDashAnimateTime={reducedMotion ? 0 : 1600}
+      arcDashLength={(d) => d.dash}
+      arcDashGap={(d) => d.gap}
+      arcDashAnimateTime={(d) => (reducedMotion ? 0 : d.time)}
+      labelsData={labels}
+      labelLat={(d) => d.lat}
+      labelLng={(d) => d.lng}
+      labelText={(d) => d.name}
+      labelSize={(d) => (d.current ? 2.2 : 1.6)}
+      labelDotRadius={(d) => (d.current ? 0.9 : 0.6)}
+      labelColor={(d) => (d.state === 'done' ? 'rgba(255, 200, 61, 1)' : d.state === 'locked' ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 1)')}
+      labelResolution={2}
+      labelAltitude={0.012}
     />
   );
 }

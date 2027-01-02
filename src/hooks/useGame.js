@@ -15,6 +15,7 @@ import {
   rememberAsked,
 } from '../utils/game';
 import { award, cleanProfile, levelOf } from '../utils/profile';
+import { legTitle, makeLeg } from '../utils/tour';
 import { buySkin, equipSkin } from '../utils/shop';
 
 const BEST_KEY = 'globe-explorer:best';
@@ -48,6 +49,7 @@ const fresh = {
   streak: 0,
   bestStreak: 0,
   today: null,
+  leg: null, // { continent, leg } on a World Tour leg
   newBest: false,
   gain: null,
 };
@@ -62,13 +64,16 @@ function finish(state) {
     grade: grade(total).letter,
     bestStreak: state.bestStreak,
     today: state.today,
+    leg: state.leg,
   });
+  // A tour leg keeps its best score in the tour progress, not in the menu's best scores
+  const legPrev = state.leg ? (state.profile.tour?.legs?.[`${state.leg.continent}-${state.leg.leg}`]?.best ?? 0) : 0;
   return {
     ...state,
     recent: rememberAsked(state.recent, state.results),
     phase: 'summary',
-    newBest: total > prev,
-    best: { ...state.best, [state.mode]: Math.max(prev, total) },
+    newBest: state.leg ? legPrev > 0 && total > legPrev : total > prev,
+    best: state.leg ? state.best : { ...state.best, [state.mode]: Math.max(prev, total) },
     profile,
     gain,
   };
@@ -88,6 +93,7 @@ function reducer(state, action) {
         questions: action.questions,
         startedAt: action.now,
         today: action.today,
+        leg: action.leg ?? null,
       };
     case 'result': {
       if (state.phase !== 'playing') return state;
@@ -166,9 +172,15 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   const limitMs = cfg ? (cfg.blitz ? cfg.seconds : questionSeconds(state.mode, kind)) * 1000 : 0;
 
   const start = useCallback(
-    (mode) => {
+    (mode, leg = null) => {
       const t = now();
       const today = dateKey(t);
+      if (GAME_MODES[mode]?.tour) {
+        if (!leg) return;
+        const questions = makeLeg(leg.continent, leg.leg, entries, rng, { shapes, recent: state.recent });
+        dispatch({ type: 'start', mode, today, leg: { continent: leg.continent, leg: leg.leg }, questions, now: t });
+        return;
+      }
       // the daily trip is seeded by the shared UTC day; `today` (local) is kept for streaks and dates on screen
       dispatch({ type: 'start', mode, today, questions: makeGame(mode, entries, rng, { shapes, today: dailyKey(t), recent: state.recent }), now: t });
     },
@@ -227,6 +239,7 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
   const lastResult = state.results[state.results.length - 1] ?? null;
   const awaitingGlobe = state.phase === 'playing' && onGlobe;
   const level = levelOf(state.profile.xp);
+  const title = state.leg ? legTitle(state.leg.continent, state.leg.leg) : (cfg?.label ?? '');
 
   return useMemo(
     () => ({
@@ -239,6 +252,7 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       score,
       limitMs,
       level,
+      title,
       total: state.questions.length,
       awaitingGlobe,
       start,
@@ -250,6 +264,6 @@ export function useGame(entries, index, { rng = Math.random, now = Date.now, sha
       buy,
       equip,
     }),
-    [state, cfg, kind, question, result, lastResult, score, limitMs, level, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip],
+    [state, cfg, kind, question, result, lastResult, score, limitMs, level, title, awaitingGlobe, start, answer, timeout, clue, next, quit, buy, equip],
   );
 }

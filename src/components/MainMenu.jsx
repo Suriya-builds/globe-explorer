@@ -6,7 +6,7 @@ import { Coins } from './Shop';
 const metaOf = (m) => (m.blitz ? '60 seconds, no limit' : `${m.rounds} rounds, ${m.seconds}s each`);
 
 /** The home screen: today's trip, the games, the passport, or just exploring. */
-export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, now = Date.now }) {
+export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk = true, onPlay, onExplore, onPassport, onShop, tour, onTour, now = Date.now }) {
   // Without a 3D globe the map games can't be played, so Play starts Flag Frenzy.
   const first = globeOk ? 'pinpoint' : 'flags';
   const today = dateKey(now());
@@ -62,6 +62,36 @@ export default function MainMenu({ best, level, daily, coins = 0, ready, globeOk
           </span>
         </div>
       </div>
+
+      {tour && (
+        <div className="boarding" aria-labelledby="boarding-title">
+          <div className="boarding__main">
+            <p className="boarding__kicker">Boarding pass</p>
+            <p id="boarding-title" className="boarding__title">
+              World Tour
+            </p>
+            <p className="boarding__blurb">
+              {!globeOk
+                ? 'The World Tour needs the 3D globe.'
+                : tour.worldExplorer
+                  ? 'You’ve flown round the world. Replay legs for more stars.'
+                  : tour.current?.state === 'visa'
+                    ? `Your visa for ${tour.current.name} comes through tomorrow.`
+                    : tour.done === 0 && tour.stars === 0
+                      ? 'Fly round the world, continent by continent. Six stamps to collect.'
+                      : `Next stop: ${tour.current?.name}, leg ${tour.current?.legs.find((l) => l.state === 'open')?.number ?? 1} of 5.`}
+            </p>
+            <button type="button" className="btn-game btn-game--go" onClick={onTour} disabled={!ready}>
+              {tour.done === 0 && tour.stars === 0 ? 'Start the tour' : 'Open the tour'}
+            </button>
+          </div>
+          <div className="boarding__stub" aria-label={`${tour.done} of 6 continents, ${tour.stars} stars`}>
+            <span className="boarding__big">{tour.done}/6</span>
+            <span className="boarding__small">continents</span>
+            <span className="boarding__stars">{tour.stars}★</span>
+          </div>
+        </div>
+      )}
 
       <ul className="modes" aria-label="Game modes">
         {MODE_ORDER.map((key) => {

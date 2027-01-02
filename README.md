@@ -22,11 +22,21 @@ the free **REST Countries** API.
   - **Mystery Country**: read clues and tap your guess; each extra clue costs 15%
   - **Map Blitz**: one minute to find as many countries as you can
   - **Daily trip**: six mixed rounds, the same for every player on a day
+- **World Tour**: a trip round the world, continent by continent (Europe,
+  Africa, Asia, Oceania, South America, North America). Each continent has
+  five legs of six questions about that continent only: Flag parade, Capital
+  hop, Map room, Shapes and sizes, and a mixed Border crossing. Score 5,000 to
+  pass a leg (stars at 5,000, 7,000 and 8,500). Finishing a continent stamps
+  the passport, gives 100 coins and a globe style you can only earn there
+  (Alpine, Savanna, Jade, Coral reef, Rainforest, Maple); the next continent's
+  visa comes through the following day, so the whole tour takes at least six
+  days. Finishing all six makes you a World Explorer, with a golden globe. The
+  route shows on the globe: flown legs in gold, the next flight dashed
 - Game feel: streak bonuses (+10% per answer from 3 in a row, up to +50%),
   score pop-ups, screen flashes, a shake for a miss, confetti, and little
   sounds made in the browser (with a mute button that is remembered)
-- A passport: XP and ten levels (Day tripper to Earth master), and eleven
-  stamps to collect, kept in the browser
+- A passport: XP and ten levels (Day tripper to Earth master), and eighteen
+  stamps to collect (seven from the World Tour), kept in the browser
 - Fresh questions: every game draws from 50 to 180 countries, and the browser
   remembers which ones you were asked lately, so new ones come first and none
   repeats until you have seen the rest. Capital Rush and Flag Frenzy also ask
@@ -189,7 +199,7 @@ report events back (`onSelect`, `onHover`), so data flows one way.
 
 ## Tests
 
-180 unit and feature tests in 8 files, plus 9 browser tests.
+196 unit and feature tests in 9 files, plus 13 browser tests.
 
 Unit and feature tests use [Vitest](https://vitest.dev) and
 [Testing Library](https://testing-library.com). jsdom (the fake browser tests
@@ -204,10 +214,11 @@ camera calls. Network calls are mocked; no test hits the real API.
 | `src/utils/webgl.test.js` | WebGL detection |
 | `src/api/api.test.js` | API URLs and fields, HTTP and network errors, cancelling, caching |
 | `src/components/components.test.jsx` | Search, details panel, controls, status messages, error boundary, stale answers |
+| `src/utils/tour.test.js` | World Tour: continents, stars, opening legs and continents (the next day), six-day minimum, World Explorer, rewards, tour globes not for sale, every leg on the real data (six questions, right continent, no repeats) |
 | `src/utils/game.test.js` | Scoring, the real 10,000 top score, streak bonus, the shared UTC day for the daily trip, distance, grades, mystery clues that never give the answer away, building every game (Shape Shifter, Higher or Lower, Map Blitz, daily trip) |
 | `src/utils/profile.test.js` | XP, levels, stamps, daily streaks, coins, buying and using skins, broken stored data, country outlines |
 | `src/utils/features.test.js` | Question rounds, ranked facts, the encyclopedia loader, Factbook text cleanup, and every bundled article |
-| `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP, coins and stamps, quit), sound button, passport, skin shop, smooth globe controls |
+| `src/features.test.jsx` | Realistic globe, country sheet tabs, the games (taps, arcs, clues, keys, timer, Higher or Lower, Map Blitz, summary with XP, coins and stamps, quit), sound button, passport, skin shop, smooth globe controls, World Tour screen and boarding pass |
 | `src/App.test.jsx` | Whole-app flows: menu, load, hover, click, search, neighbours, colour mode, rotation, API down, shapes failing, no WebGL, reduced motion |
 
 ### Browser tests
@@ -222,7 +233,8 @@ globe, drawn in software (SwiftShader) so no graphics card is needed:
 - the timer running out, and a double tap counting once
 - tapping the real globe in Pinpoint
 - no WebGL: the site says so and the quiz games still work
-- a phone screen (390 x 844): menu, shop sheet under the globe, a game by touch
+- World Tour: the route, flying a leg, passing the last leg of Europe (stamp, Alpine globe, Africa's visa the next day), the prize in the shop after a reload
+- a phone screen (390 x 844): menu, shop and World Tour sheets under the globe, a game by touch
 
 Run them with `npx playwright install chromium` once, then `npm run e2e`. To use
 a Chromium you already have, set `CHROMIUM_PATH` to it.

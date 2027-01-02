@@ -23,6 +23,15 @@ export const SKINS = [
   { id: 'globe-neon', slot: 'globe', name: 'Neon grid', price: 500, blurb: 'A dark Earth with glowing borders and a pink halo.', swatch: ['#0a0a2a', '#00ffe0', '#ff3df0'] },
   { id: 'globe-lava', slot: 'globe', name: 'Lava world', price: 600, blurb: 'A molten planet with fiery borders and an orange glow.', swatch: ['#2a0800', '#ff5a1f', '#ffc83d'] },
 
+  // Earned on the World Tour, never sold: `earn` is the stamp that unlocks it.
+  { id: 'globe-alpine', slot: 'globe', name: 'Alpine', price: null, earn: 'tour-europe', blurb: 'Cool blue valleys and snowy peaks. Finish Europe on the World Tour.', swatch: ['#cfe3ff', '#2d5bff', '#ffffff'] },
+  { id: 'globe-savanna', slot: 'globe', name: 'Savanna', price: null, earn: 'tour-africa', blurb: 'Golden grass and a warm sunset glow. Finish Africa on the World Tour.', swatch: ['#ffd27a', '#ff8a3d', '#6a3a00'] },
+  { id: 'globe-jade', slot: 'globe', name: 'Jade', price: null, earn: 'tour-asia', blurb: 'A green stone Earth with a soft jade halo. Finish Asia on the World Tour.', swatch: ['#9df0c8', '#1f8a5b', '#0c4a34'] },
+  { id: 'globe-reef', slot: 'globe', name: 'Coral reef', price: null, earn: 'tour-oceania', blurb: 'Turquoise lagoons and coral pink coasts. Finish Oceania on the World Tour.', swatch: ['#7fe6ff', '#ff6fb5', '#05bfdb'] },
+  { id: 'globe-rainforest', slot: 'globe', name: 'Rainforest', price: null, earn: 'tour-south-america', blurb: 'Deep jungle green under a misty sky. Finish South America on the World Tour.', swatch: ['#8fdc6a', '#1f6b12', '#d6ffbf'] },
+  { id: 'globe-maple', slot: 'globe', name: 'Maple', price: null, earn: 'tour-north-america', blurb: 'Autumn reds and ambers. Finish North America on the World Tour.', swatch: ['#ff9f7a', '#d8431f', '#ffc83d'] },
+  { id: 'globe-gold', slot: 'globe', name: 'Golden globe', price: null, earn: 'world-explorer', blurb: 'A shining gold Earth for World Explorers. Finish the whole World Tour.', swatch: ['#ffd84a', '#c58a00', '#fff3b0'] },
+
   { id: 'pin-sun', slot: 'pin', name: 'Sunshine', price: 0, blurb: 'Warm gold rings.', swatch: ['#ffc83d', '#f0384a', '#2fd99b'] },
   { id: 'pin-candy', slot: 'pin', name: 'Bubblegum', price: 100, blurb: 'Pink rings and a candy trail.', swatch: ['#ff6fb5', '#ffd1ea', '#a06bff'] },
   { id: 'pin-lime', slot: 'pin', name: 'Lime zest', price: 100, blurb: 'Zingy green rings.', swatch: ['#b6ff3d', '#2fd99b', '#16194a'] },
@@ -59,6 +68,17 @@ export const GLOBE_STYLES = {
   'globe-lava': { image: 'day', tint: '#ff6a1f', glow: '#4a0c00', shine: false, clouds: 0, atmosphere: '#ff5a1f', stroke: 'rgba(255, 220, 90, 0.95)', preview: 'sepia(1) saturate(5) hue-rotate(-25deg)' },
 };
 
+// World Tour globes: the day photo through a colour, with a matching glow
+Object.assign(GLOBE_STYLES, {
+  'globe-alpine': { image: 'day', tint: '#d4e6ff', glow: '#0d1f3d', shine: true, clouds: 0.9, atmosphere: '#cfe3ff', stroke: 'rgba(255, 255, 255, 0.55)', preview: 'saturate(0.6) brightness(1.2) hue-rotate(10deg)' },
+  'globe-savanna': { image: 'day', tint: '#ffcf70', glow: '#3d1f00', shine: false, clouds: 0.35, atmosphere: '#ffb45a', stroke: 'rgba(106, 58, 0, 0.7)', preview: 'sepia(0.7) saturate(2) brightness(1.1)' },
+  'globe-jade': { image: 'day', tint: '#a8f2cf', glow: '#05301f', shine: true, clouds: 0.45, atmosphere: '#6ff2b8', stroke: 'rgba(12, 74, 52, 0.7)', preview: 'sepia(0.5) saturate(2) hue-rotate(100deg)' },
+  'globe-reef': { image: 'day', tint: '#8af0ff', glow: '#003a45', shine: true, clouds: 0.5, atmosphere: '#ff8fc8', stroke: 'rgba(255, 111, 181, 0.8)', preview: 'saturate(1.6) hue-rotate(-15deg) brightness(1.15)' },
+  'globe-rainforest': { image: 'day', tint: '#9be07a', glow: '#0b2a04', shine: false, clouds: 1, atmosphere: '#c8ffb0', stroke: 'rgba(214, 255, 191, 0.5)', preview: 'sepia(0.4) saturate(2.2) hue-rotate(50deg)' },
+  'globe-maple': { image: 'day', tint: '#ffa27f', glow: '#3d0c00', shine: false, clouds: 0.4, atmosphere: '#ff9f5a', stroke: 'rgba(255, 200, 61, 0.75)', preview: 'sepia(0.8) saturate(2.6) hue-rotate(-20deg)' },
+  'globe-gold': { image: 'day', tint: '#ffd84a', glow: '#5a3c00', shine: true, clouds: 0.3, atmosphere: '#ffe27a', stroke: 'rgba(255, 243, 176, 0.9)', preview: 'sepia(1) saturate(3) brightness(1.2)' },
+});
+
 /** Colours each pin skin uses on the globe. */
 export const PIN_STYLES = {
   'pin-sun': { ring: '255, 200, 61', arc: ['rgba(240, 56, 74, 0.95)', 'rgba(47, 217, 155, 0.95)'] },
@@ -69,11 +89,12 @@ export const PIN_STYLES = {
 
 /**
  * Coins for a finished game: 1 per 100 points, 2 per answer in the best
- * streak (up to 10), 25 for the daily trip and 10 per new stamp.
+ * streak (up to 10), 25 for the daily trip, 10 per new stamp and 100 per
+ * continent finished on the World Tour.
  * A decent game earns about 50 to 80, so the first skin comes in 2 or 3 games.
  */
-export function coinsFor({ score = 0, bestStreak = 0, daily = false, newStamps = 0 } = {}) {
-  return Math.floor(Math.max(0, score) / 100) + Math.min(Math.max(0, bestStreak), 10) * 2 + (daily ? 25 : 0) + newStamps * 10;
+export function coinsFor({ score = 0, bestStreak = 0, daily = false, newStamps = 0, continents = 0 } = {}) {
+  return Math.floor(Math.max(0, score) / 100) + Math.min(Math.max(0, bestStreak), 10) * 2 + (daily ? 25 : 0) + newStamps * 10 + continents * 100;
 }
 
 /** Shop fields of a stored profile, with anything missing or broken filled in. */
@@ -81,6 +102,8 @@ export function cleanShop(raw) {
   const coins = Number.isFinite(raw?.coins) && raw.coins > 0 ? Math.floor(raw.coins) : 0;
   const owned = {};
   for (const s of SKINS) if (s.price === 0 || raw?.owned?.[s.id] === true) owned[s.id] = true;
+  // a tour skin is owned once its stamp is in the passport
+  for (const s of SKINS) if (s.earn && typeof raw?.stamps?.[s.earn] === 'string') owned[s.id] = true;
   const equipped = { ...DEFAULT_EQUIPPED };
   for (const slot of Object.keys(DEFAULT_EQUIPPED)) {
     const id = raw?.equipped?.[slot];
@@ -94,6 +117,7 @@ export function buySkin(profile, id) {
   const skin = SKIN_BY_ID.get(id);
   if (!skin) return { profile, ok: false, reason: 'unknown' };
   if (profile.owned[id]) return { profile, ok: false, reason: 'owned' };
+  if (skin.earn || skin.price == null) return { profile, ok: false, reason: 'earned' };
   if (profile.coins < skin.price) return { profile, ok: false, reason: 'coins' };
   return {
     ok: true,

@@ -3,7 +3,8 @@
  * functions; useGame keeps the profile in localStorage.
  */
 import { GAME_MODES, MODE_ORDER } from './game';
-import { cleanShop, coinsFor } from './shop';
+import { cleanShop, coinsFor, SKINS } from './shop';
+import { CONTINENTS, cleanTour, recordLeg } from './tour';
 
 export const LEVELS = [
   { xp: 0, title: 'Day tripper' },
@@ -46,9 +47,11 @@ export const STAMPS = [
   { id: 'daily', icon: '🗓️', name: 'Day one', how: 'Finish a daily trip.' },
   { id: 'daily-3', icon: '📆', name: 'Regular', how: 'Finish the daily trip three days running.' },
   { id: 'level-5', icon: '🌍', name: 'Voyager', how: 'Reach level 5.' },
+  ...CONTINENTS.map((c) => ({ id: `tour-${c.id}`, icon: c.icon, name: c.name, how: `Finish ${c.name} on the World Tour.`, tour: true })),
+  { id: 'world-explorer', icon: '🏆', name: 'World Explorer', how: 'Finish every continent on the World Tour.', tour: true },
 ];
 
-export const emptyProfile = () => ({ xp: 0, played: {}, stamps: {}, daily: { last: null, streak: 0 }, ...cleanShop(null) });
+export const emptyProfile = () => ({ xp: 0, played: {}, stamps: {}, daily: { last: null, streak: 0 }, tour: cleanTour(null), ...cleanShop(null) });
 
 /** Reads a stored profile, filling in anything missing or broken. */
 export function cleanProfile(raw) {
@@ -62,6 +65,7 @@ export function cleanProfile(raw) {
   if (raw.stamps && typeof raw.stamps === 'object') {
     for (const s of STAMPS) if (typeof raw.stamps[s.id] === 'string') p.stamps[s.id] = raw.stamps[s.id];
   }
+  p.tour = cleanTour(raw.tour);
   if (raw.daily && typeof raw.daily === 'object') {
     p.daily.last = typeof raw.daily.last === 'string' ? raw.daily.last : null;
     p.daily.streak = Number.isFinite(raw.daily.streak) ? raw.daily.streak : 0;
@@ -79,7 +83,8 @@ function dayBefore(key) {
 }
 
 /**
- * What a finished game earns. `game` is { mode, results, score, grade, bestStreak, today }.
+ * What a finished game earns. `game` is { mode, results, score, grade, bestStreak, today },
+ * plus `leg: { continent, leg }` for a World Tour leg.
  * Returns the new profile and what changed, for the summary screen.
  */
 export function award(profile, game) {
@@ -90,7 +95,13 @@ export function award(profile, game) {
   if (GAME_MODES[game.mode]?.daily && game.today && daily.last !== game.today) {
     daily = { last: game.today, streak: daily.last === dayBefore(game.today) ? daily.streak + 1 : 1 };
   }
-  const next = { ...profile, xp: profile.xp + xp, played, daily };
+  let tour = profile.tour ?? cleanTour(null);
+  let legResult = null;
+  if (GAME_MODES[game.mode]?.tour && game.leg) {
+    legResult = recordLeg(tour, { ...game.leg, score: game.score, today: game.today ?? 'today' });
+    tour = legResult.tour;
+  }
+  const next = { ...profile, xp: profile.xp + xp, played, daily, tour };
   const after = levelOf(next.xp);
   const right = game.results.filter((r) => r.correct).length;
   const earned = {
@@ -105,7 +116,9 @@ export function award(profile, game) {
     daily: daily.streak >= 1 && Boolean(GAME_MODES[game.mode]?.daily),
     'daily-3': daily.streak >= 3,
     'level-5': after.level >= 5,
+    'world-explorer': CONTINENTS.every((c) => tour.done[c.id]),
   };
+  for (const c of CONTINENTS) earned[`tour-${c.id}`] = Boolean(tour.done[c.id]);
   const stamps = { ...profile.stamps };
   const newStamps = [];
   for (const s of STAMPS) {
@@ -119,9 +132,19 @@ export function award(profile, game) {
     bestStreak: game.bestStreak,
     daily: Boolean(GAME_MODES[game.mode]?.daily),
     newStamps: newStamps.length,
+    continents: legResult?.continentDone ? 1 : 0,
   });
+  // A finished continent (and the whole tour) gives its globe skin
+  const owned = { ...profile.owned };
+  const newSkins = [];
+  for (const s of SKINS) {
+    if (s.earn && stamps[s.earn] && !owned[s.id]) {
+      owned[s.id] = true;
+      newSkins.push(s.id);
+    }
+  }
   return {
-    profile: { ...next, stamps, coins: (profile.coins ?? 0) + coins },
-    gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps },
+    profile: { ...next, stamps, owned, coins: (profile.coins ?? 0) + coins },
+    gain: { xp, coins, levelUp: after.level > before.level, before, after, newStamps, newSkins, leg: legResult },
   };
 }

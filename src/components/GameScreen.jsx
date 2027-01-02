@@ -9,6 +9,8 @@ import { GAME_MODES, KINDS, MAX_SCORE, grade, roundMax } from '../utils/game';
 import { STAMPS } from '../utils/profile';
 import { formatArea, formatNumber, formatPopulationWords } from '../utils/format';
 import { play } from '../utils/sound';
+import { CONTINENTS, CONTINENT_BY_ID, LEGS, PASS_SCORE } from '../utils/tour';
+import { SKIN_BY_ID } from '../utils/shop';
 
 /** Counts down from the round's start; calls onExpire once when time runs out. */
 function useCountdown(active, startedAt, limitMs, onExpire, now) {
@@ -28,7 +30,7 @@ function useCountdown(active, startedAt, limitMs, onExpire, now) {
 const statText = (entry, stat) => (stat === 'area' ? formatArea(entry?.area) : formatPopulationWords(entry?.population));
 
 /** Everything on screen during a game: top bar, question, round result, final score. */
-export default function GameScreen({ game, index, entries, outlines, onLearn, muted = false, onToggleMute, now = Date.now }) {
+export default function GameScreen({ game, index, entries, outlines, onLearn, onTour, muted = false, onToggleMute, now = Date.now }) {
   const playing = game.phase === 'playing';
   const msLeft = useCountdown(playing, game.startedAt, game.limitMs, game.timeout, now);
   const name = (code) => index.get(code)?.name ?? code;
@@ -62,7 +64,7 @@ export default function GameScreen({ game, index, entries, outlines, onLearn, mu
     if (lowTick) play('tick', muted);
   }, [lowTick, muted]);
 
-  if (game.phase === 'summary') return <Summary game={game} index={index} muted={muted} />;
+  if (game.phase === 'summary') return <Summary game={game} index={index} muted={muted} onTour={onTour} />;
   if (!game.question) return null;
 
   const q = game.question;
@@ -77,7 +79,7 @@ export default function GameScreen({ game, index, entries, outlines, onLearn, mu
       <div className="hud" role="group" aria-label="Game status">
         <div className={`hud__mode mode--${game.cfg.color}`}>
           <span aria-hidden="true">{game.cfg.icon}</span>
-          <span className="hud__label">{game.cfg.label}</span>
+          <span className="hud__label">{game.title || game.cfg.label}</span>
           <span className="hud__value">{blitz ? `Found ${found}` : `Round ${game.index + 1}/${game.total}`}</span>
         </div>
         <div className={`hud__timer${playing && secs <= 5 ? ' is-low' : ''}`} aria-label={`${secs} seconds left`}>
@@ -293,7 +295,7 @@ function RoundResult({ game, q, index, entries, name, onLearn }) {
   );
 }
 
-function Summary({ game, index, muted }) {
+function Summary({ game, index, muted, onTour }) {
   const g = grade(game.score);
   const gain = game.gain;
   const fresh = new Set(gain?.newStamps ?? []);
@@ -315,7 +317,7 @@ function Summary({ game, index, muted }) {
           {g.letter}
         </div>
         <div>
-          <p className="summary__mode">{GAME_MODES[game.mode].label}</p>
+          <p className="summary__mode">{game.title || GAME_MODES[game.mode].label}</p>
           <h2 id="summary-title" className="summary__score">
             {formatNumber(game.score)} <span>/ {formatNumber(MAX_SCORE)}</span>
           </h2>
@@ -323,6 +325,7 @@ function Summary({ game, index, muted }) {
         </div>
       </div>
       {game.newBest && <p className="summary__best">🏆 New personal best!</p>}
+      {game.leg && gain?.leg && <LegResult game={game} gain={gain} />}
 
       {gain && (
         <div className="summary__xp">
@@ -366,14 +369,79 @@ function Summary({ game, index, muted }) {
           );
         })}
       </ol>
-      <div className="summary__actions">
-        <button type="button" className="btn-game btn-game--go" onClick={() => game.start(game.mode)}>
-          Play again
-        </button>
-        <button type="button" className="btn-game btn-game--ghost" onClick={game.quit}>
-          Main menu
-        </button>
-      </div>
+      {game.leg ? (
+        <TourActions game={game} onTour={onTour} />
+      ) : (
+        <div className="summary__actions">
+          <button type="button" className="btn-game btn-game--go" onClick={() => game.start(game.mode)}>
+            Play again
+          </button>
+          <button type="button" className="btn-game btn-game--ghost" onClick={game.quit}>
+            Main menu
+          </button>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** How a World Tour leg went: passed with stars, or what it takes to pass; a stamped continent. */
+function LegResult({ game, gain }) {
+  const { leg } = gain;
+  const continent = CONTINENT_BY_ID.get(game.leg.continent);
+  const next = CONTINENTS[CONTINENTS.findIndex((c) => c.id === continent.id) + 1];
+  const skins = (gain.newSkins ?? []).map((id) => SKIN_BY_ID.get(id)?.name).filter(Boolean);
+  return (
+    <div className={`leg-result ${leg.passed ? 'is-passed' : 'is-short'}`} role="status">
+      <p className="leg-result__stars" aria-label={`${leg.stars} of 3 stars`}>
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={n <= leg.stars ? 'is-on' : ''} aria-hidden="true">
+            ★
+          </span>
+        ))}
+      </p>
+      {leg.passed ? (
+        <p className="leg-result__line">
+          Leg passed! {leg.stars < 3 && `Score ${formatNumber(leg.stars === 1 ? 7000 : 8500)} for the next star.`}
+        </p>
+      ) : (
+        <p className="leg-result__line">Not this time: {formatNumber(PASS_SCORE)} passes this leg. Have another go.</p>
+      )}
+      {leg.continentDone && (
+        <div className="leg-result__stamped">
+          <strong>
+            {continent.icon} {continent.name} stamped!
+          </strong>{' '}
+          +100 coins{skins.length > 0 && <> and a new globe: {skins.join(' and ')}</>}.{' '}
+          {leg.worldExplorer
+            ? 'You’ve flown round the whole world. You’re a World Explorer!'
+            : next && `Your visa for ${next.name} comes through tomorrow.`}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TourActions({ game, onTour }) {
+  const { continent, leg } = game.leg;
+  const passed = (game.profile.tour?.legs?.[`${continent}-${leg}`]?.stars ?? 0) > 0;
+  const hasNext = passed && leg < LEGS.length && !game.gain?.leg?.continentDone;
+  return (
+    <div className="summary__actions">
+      {hasNext ? (
+        <button type="button" className="btn-game btn-game--go" onClick={() => game.start('tour', { continent, leg: leg + 1 })}>
+          Next leg
+        </button>
+      ) : (
+        !passed && (
+          <button type="button" className="btn-game btn-game--go" onClick={() => game.start('tour', { continent, leg })}>
+            Try again
+          </button>
+        )
+      )}
+      <button type="button" className={`btn-game ${!hasNext && passed ? 'btn-game--go' : 'btn-game--ghost'}`} onClick={onTour}>
+        Back to the tour
+      </button>
+    </div>
   );
 }

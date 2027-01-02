@@ -89,6 +89,17 @@ export const GAME_MODES = {
     rounds: 6,
     seconds: 0, // each round uses its own kind's time
     daily: true,
+    mixed: true,
+  },
+  tour: {
+    label: 'World Tour',
+    icon: '✈️',
+    color: 'sun',
+    blurb: 'Fly round the world, one continent at a time.',
+    rounds: 6, // every leg of the tour is six questions
+    seconds: 0,
+    tour: true,
+    mixed: true,
   },
 };
 
@@ -98,8 +109,8 @@ export const MAX_CLUES = 5;
 
 export const roundMax = (mode) => MAX_SCORE / GAME_MODES[mode].rounds;
 
-/** Seconds for one question in a mode (the daily trip times each kind on its own). */
-export const questionSeconds = (mode, kind) => (GAME_MODES[mode]?.daily ? KINDS[kind]?.seconds ?? 15 : GAME_MODES[mode].seconds);
+/** Seconds for one question in a mode (the daily trip and the tour time each kind on its own). */
+export const questionSeconds = (mode, kind) => (GAME_MODES[mode]?.mixed ? KINDS[kind]?.seconds ?? 15 : GAME_MODES[mode].seconds);
 
 /** Streak bonus: from 3 right in a row, +10% per extra answer in the streak, up to +50%. */
 export function streakBonus(points, streak) {
@@ -289,7 +300,7 @@ function mysteryQuestions(entries, rng, n, recent) {
     .map((e, i) => ({ id: `mystery-${i}`, mode: 'mystery', answer: e.code, prompt: 'Which country is this?', clues: mysteryClues(e), options: [] }));
 }
 
-function questionsOf(kind, entries, rng, n, shapes, recent = []) {
+export function questionsOf(kind, entries, rng, n, shapes, recent = []) {
   switch (kind) {
     case 'pinpoint':
       return makeRound('find', entries, rng, n, { recent }).map((q) => ({ ...q, mode: 'pinpoint' }));

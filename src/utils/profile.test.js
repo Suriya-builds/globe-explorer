@@ -58,7 +58,7 @@ describe('cleanProfile', () => {
   it('repairs broken or hostile stored data', () => {
     expect(cleanProfile(null)).toEqual(emptyProfile());
     expect(cleanProfile({ xp: 'lots', played: { hack: 3, flags: 2 }, stamps: { bogus: 'x', daily: '2026-01-01' }, daily: 5 })).toEqual({
-      xp: 0, played: { flags: 2 }, stamps: { daily: '2026-01-01' }, daily: { last: null, streak: 0 },
+      xp: 0, played: { flags: 2 }, stamps: { daily: '2026-01-01' }, daily: { last: null, streak: 0 }, tour: { legs: {}, done: {} },
       coins: 0,
       owned: { 'globe-classic': true, 'pin-sun': true, 'card-airmail': true, 'sky-night': true },
       equipped: { globe: 'globe-classic', pin: 'pin-sun', card: 'card-airmail', sky: 'sky-night' },

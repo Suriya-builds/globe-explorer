@@ -73,7 +73,7 @@ export default function Shop({ profile, previewId = null, onPreview, onBuy, onEq
             It goes back when you leave, unless you buy it.
           </p>
           <div className="shop__try-actions">
-            {profile.coins >= previewing.price && (
+            {!previewing.earn && profile.coins >= previewing.price && (
               <button type="button" className="skin__btn skin__btn--buy" onClick={() => buy(previewing)}>
                 Buy for {formatNumber(previewing.price)}
               </button>
@@ -88,7 +88,7 @@ export default function Shop({ profile, previewId = null, onPreview, onBuy, onEq
           {news}
         </p>
       ) : (
-        <p className="shop__lede">Every game pays coins: more for a high score, a long streak, the daily trip and new stamps. Tap Try to see a skin on the globe before you buy it. Coins only buy looks.</p>
+        <p className="shop__lede">Every game pays coins: more for a high score, a long streak, the daily trip and new stamps. Tap Try to see a skin on the globe before you buy it. Coins only buy looks. Some globes can’t be bought: you earn them on the World Tour.</p>
       )}
       {SLOTS.map((slot) => (
         <div key={slot.id} className="shop__slot">
@@ -128,7 +128,11 @@ export default function Shop({ profile, previewId = null, onPreview, onBuy, onEq
                   </button>,
                 );
                 buttons.push(
-                  short > 0 ? (
+                  skin.earn ? (
+                    <span key="earn" className="skin__short skin__earn" aria-label={`${skin.name}: earned on the World Tour`}>
+                      ✈️ Tour prize
+                    </span>
+                  ) : short > 0 ? (
                     <span key="short" className="skin__short" aria-label={`${skin.name}: ${formatNumber(skin.price)} coins, ${formatNumber(short)} more needed`}>
                       {formatNumber(short)} more
                     </span>
@@ -145,7 +149,7 @@ export default function Shop({ profile, previewId = null, onPreview, onBuy, onEq
                   <span className="skin__text">
                     <span className="skin__name">{skin.name}</span>
                     <span className="skin__blurb">{skin.blurb}</span>
-                    <span className="skin__price">{owned ? (skin.price === 0 ? 'Free' : 'Owned') : <Coins coins={skin.price} />}</span>
+                    <span className="skin__price">{owned ? (skin.price === 0 ? 'Free' : skin.earn ? 'Earned' : 'Owned') : skin.earn ? 'Not for sale' : <Coins coins={skin.price} />}</span>
                   </span>
                   <span className="skin__actions">{buttons}</span>
                 </li>
